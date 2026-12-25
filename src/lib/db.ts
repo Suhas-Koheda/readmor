@@ -433,3 +433,97 @@ export async function listRecentWords(limit = 12): Promise<WordRecord[]> {
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, safeLimit);
 }
+
+export async function deleteWordById(id: string): Promise<boolean> {
+  const backend = getActiveDbBackend();
+
+  if (backend === "supabase") {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
+    const res = await fetch(`${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: supabaseHeaders(),
+    });
+    return res.ok;
+  }
+
+  if (backend === "turso") {
+    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const res = await fetch(`${url}/v2/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.TURSO_AUTH_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [
+          {
+            type: "execute",
+            stmt: {
+              sql: "DELETE FROM words WHERE id = ?",
+              args: [{ type: "text", value: id }],
+            },
+          },
+          { type: "close" },
+        ],
+      }),
+    });
+    return res.ok;
+  }
+
+  const words = readLocalWords();
+  const next = words.filter((w) => w.id !== id);
+  if (next.length === words.length) return false;
+  writeLocalWords(next);
+  return true;
+}
+
+export async function updateWordSource(
+  id: string,
+  source: "community" | "sarvam-ai"
+): Promise<boolean> {
+  const backend = getActiveDbBackend();
+
+  if (backend === "supabase") {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
+    const res = await fetch(`${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({ source }),
+    });
+    return res.ok;
+  }
+
+  if (backend === "turso") {
+    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const res = await fetch(`${url}/v2/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.TURSO_AUTH_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [
+          {
+            type: "execute",
+            stmt: {
+              sql: "UPDATE words SET source = ? WHERE id = ?",
+              args: [
+                { type: "text", value: source },
+                { type: "text", value: id },
+              ],
+            },
+          },
+          { type: "close" },
+        ],
+      }),
+    });
+    return res.ok;
+  }
+
+  const words = readLocalWords();
+  const idx = words.findIndex((w) => w.id === id);
+  if (idx === -1) return false;
+  words[idx] = { ...words[idx], source };
+  writeLocalWords(words);
+  return true;
+}
