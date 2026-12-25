@@ -104,12 +104,12 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+    <main className="mx-auto max-w-4xl px-6 py-10 sm:py-14">
       <header className="mb-8 flex items-start justify-between gap-4 border-b border-border pb-6">
         <div>
           <Link
             href="/"
-            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
+            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary-muted"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to dictionary
@@ -118,7 +118,7 @@ export default function AdminPage() {
             <Shield className="h-3.5 w-3.5" />
             <span>Moderator Console</span>
           </div>
-          <h1 className="font-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[44px] sm:tracking-[-0.035em]">
+          <h1 className="font-heading text-3xl font-medium leading-none tracking-tight text-foreground sm:text-5xl">
             ReadMor Admin
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
@@ -152,12 +152,12 @@ export default function AdminPage() {
       ) : (
         <div className="space-y-4">
           {error && (
-            <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
+            <p className="rounded-lg border border-error/40 bg-error/10 px-4 py-2.5 text-sm text-error">
               {error}
             </p>
           )}
           {message && (
-            <p className="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-success">
+            <p className="rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm text-foreground">
               {message}
             </p>
           )}
@@ -191,7 +191,7 @@ export default function AdminPage() {
                   <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-subtle">
                     Community
                   </p>
-                  <p className="mt-1 font-heading text-2xl font-medium text-success">
+                  <p className="mt-1 font-heading text-2xl font-medium text-foreground">
                     {words.filter((w) => w.source === "community").length}
                   </p>
                 </div>
@@ -199,7 +199,7 @@ export default function AdminPage() {
                   <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-subtle">
                     Sarvam AI
                   </p>
-                  <p className="mt-1 font-heading text-2xl font-medium text-gold">
+                  <p className="mt-1 font-heading text-2xl font-medium text-foreground">
                     {words.filter((w) => w.source === "sarvam-ai").length}
                   </p>
                 </div>
@@ -224,8 +224,8 @@ export default function AdminPage() {
                         <span
                           className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${
                             word.source === "community"
-                              ? "bg-success/15 text-success"
-                              : "bg-gold/15 text-gold"
+                              ? "bg-success/15 text-foreground"
+                              : "bg-warning/15 text-foreground"
                           }`}
                         >
                           {word.source}
@@ -241,7 +241,7 @@ export default function AdminPage() {
                         type="button"
                         disabled={busyId === word.id}
                         onClick={() => handleKeepCommunity(word)}
-                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-md border border-success/40 bg-success/10 px-3 py-2 text-xs font-medium text-success transition hover:bg-success/20 disabled:opacity-50 sm:min-h-0 sm:flex-none sm:py-1.5"
+                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-md border border-success/40 bg-success/10 px-3 py-2 text-xs font-medium text-foreground transition hover:bg-success/20 disabled:opacity-50 sm:min-h-0 sm:flex-none sm:py-1.5"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {word.source === "community" ? "Kept" : "Keep"}
@@ -250,7 +250,7 @@ export default function AdminPage() {
                         type="button"
                         disabled={busyId === word.id}
                         onClick={() => handleDelete(word)}
-                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive transition hover:bg-destructive/20 disabled:opacity-50 sm:min-h-0 sm:flex-none sm:py-1.5"
+                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-md border border-error/40 bg-error/10 px-3 py-2 text-xs font-medium text-error transition hover:bg-error/20 disabled:opacity-50 sm:min-h-0 sm:flex-none sm:py-1.5"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Delete

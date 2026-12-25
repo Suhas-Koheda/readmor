@@ -166,7 +166,7 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
       aria-modal="true"
       aria-label="Handwriting canvas"
     >
-      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface-container p-4 text-foreground shadow-2xl sm:p-6">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-3xl border border-border bg-surface p-4 text-foreground shadow-xl sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
             <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-foreground">
@@ -227,7 +227,7 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
                 value={strokeWidth}
                 onChange={(e) => setStrokeWidth(Number(e.target.value))}
                 className="w-14 sm:w-16"
-                style={{ accentColor: "var(--primary)" }}
+                style={{ accentColor: "rgb(var(--color-secondary))" }}
               />
             </label>
           </div>
@@ -253,7 +253,7 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
         </div>
 
         {ocrNotice && (
-          <p className="mt-3 rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2 text-xs text-gold">
+          <p className="mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2 text-xs text-foreground">
             {ocrNotice}
           </p>
         )}

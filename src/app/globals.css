@@ -2,234 +2,179 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─────────────────────────────────────────────────────────────
-   Unicorn Studio design system tokens
-   Dark-mode-first; light theme overrides live under html.light
-   ───────────────────────────────────────────────────────────── */
-:root,
-html.dark {
-  color-scheme: dark;
-
-  /* Surfaces */
-  --background: #0f0f0f;
-  --foreground: #ffffff;
-  --surface: #0f0f0f;
-  --surface-low: #181818;
-  --surface-container: #1a1a1a;
-  --surface-high: #252525;
-  --card: #1a1a1a;
-  --card-foreground: #ffffff;
-  --muted: #1a1a1a;
-  --muted-foreground: #aaaaaa;
-  --subtle-foreground: #7d7d7d;
-
-  /* Brand */
-  --primary: #8e6ce4;
-  --primary-light: #ab8ff1;
-  --primary-hover: #a98fe8;
-  --primary-foreground: #ffffff;
-  --secondary: #1e1e1e;
-  --secondary-foreground: #ffffff;
-  --on-surface-variant: #dfdfdf;
-
-  /* Borders & chrome */
-  --border: #333333;
-  --outline: #eaeaea;
-  --ring: #8e6ce4;
-
-  /* Badge */
-  --badge-bg: #eaeaea;
-  --badge-fg: #1e1e1e;
-
-  /* Inverse */
-  --inverse-surface: #f5f5f5;
-  --inverse-surface-foreground: #1e1e1e;
-
-  /* Buttons */
-  --btn-primary-bg: #ffffff;
-  --btn-primary-fg: #1e1e1e;
-  --btn-primary-hover-bg: #dfdfdf;
-  --btn-primary-hover-fg: #1e1e1e;
-  --btn-secondary-bg: #1a1a1a;
-  --btn-secondary-fg: #dfdfdf;
-  --btn-secondary-hover-bg: #333333;
-  --btn-secondary-hover-fg: #ffffff;
-
-  /* Radii */
-  --radius: 0.3rem;
-  --radius-sm: 0.2rem;
-  --radius-md: 0.3rem;
-  --radius-lg: 0.4rem;
-  --radius-xl: 1rem;
-  --radius-full: 9999px;
-
-  /* Shadows */
-  --shadow-sm: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.2);
-  --shadow-lg: 0 0.5rem 2rem rgba(0, 0, 0, 0.12);
-  --shadow-xl: inset 0 0.1rem 0 0 #ab8ff1, inset 0 -0.1rem 0 0 #a98fe8;
-  --overlay: rgba(0, 0, 0, 0.72);
-}
-
-html.light {
-  color-scheme: light;
-
-  /* Surfaces */
-  --background: #f5f5f5;
-  --foreground: #1e1e1e;
-  --surface: #f5f5f5;
-  --surface-low: #ffffff;
-  --surface-container: #ffffff;
-  --surface-high: #ececec;
-  --card: #ffffff;
-  --card-foreground: #1e1e1e;
-  --muted: #ececec;
-  --muted-foreground: #555555;
-  --subtle-foreground: #757575;
-
-  /* Brand */
-  --primary: #7451d4;
-  --primary-light: #8e6ce4;
-  --primary-hover: #6543c4;
-  --primary-foreground: #ffffff;
-  --secondary: #ececec;
-  --secondary-foreground: #1e1e1e;
-  --on-surface-variant: #3a3a3a;
-
-  /* Borders & chrome */
-  --border: #dcdcdc;
-  --outline: #1e1e1e;
-  --ring: #7451d4;
-
-  /* Badge */
-  --badge-bg: #1e1e1e;
-  --badge-fg: #ffffff;
-
-  /* Inverse */
-  --inverse-surface: #1e1e1e;
-  --inverse-surface-foreground: #ffffff;
-
-  /* Buttons */
-  --btn-primary-bg: #1e1e1e;
-  --btn-primary-fg: #ffffff;
-  --btn-primary-hover-bg: #333333;
-  --btn-primary-hover-fg: #ffffff;
-  --btn-secondary-bg: #ffffff;
-  --btn-secondary-fg: #1e1e1e;
-  --btn-secondary-hover-bg: #1e1e1e;
-  --btn-secondary-hover-fg: #ffffff;
-
-  /* Shadows */
-  --shadow-sm: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 0.5rem 2rem rgba(0, 0, 0, 0.1);
-  --shadow-xl: none;
-  --overlay: rgba(15, 15, 15, 0.45);
-}
-
 @layer base {
-  html {
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
+  /* Cloudflare design tokens.
+     Colors used with Tailwind opacity modifiers (bg-primary/15, border-error/25, ...)
+     are stored as space-separated RGB triplets so the Tailwind config can emit
+     rgb(var(--color-x) / <alpha>). Colors never used with modifiers stay full. */
+  :root {
+    color-scheme: light;
+
+    --color-primary: 255 94 31; /* #ff5e1f */
+    --color-primary-hover: 255 112 56; /* #ff7038 */
+    --color-primary-muted: 191 76 20; /* #bf4c14 */
+    --color-primary-text: 191 76 20; /* lower-contrast orange for text on light surfaces */
+    --color-on-primary: 255 255 255;
+
+    --color-secondary: 10 149 255; /* #0a95ff */
+    --color-secondary-subtle: rgba(10, 149, 255, 0.1);
+
+    --color-tertiary: 0 189 125; /* #00bd7d */
+    --color-tertiary-subtle: rgba(0, 189, 125, 0.1);
+
+    --color-error: 181 40 49; /* #b52831 */
+    --color-error-subtle: rgba(181, 40, 49, 0.1);
+
+    --color-warning: 249 156 0; /* #f99c00 */
+    --color-success: 0 199 88; /* #00c758 */
+
+    --color-bg: 253 253 252; /* #fdfdfc */
+    --color-surface: 255 255 255;
+    --color-surface-low: 249 247 246; /* #f9f7f6 */
+    --color-surface-container: 245 245 245; /* #f5f5f5 */
+    --color-surface-high: 250 250 250; /* #fafafa */
+
+    --color-fg: 38 38 38; /* #262626 */
+    --color-fg-muted: 112 112 112; /* #707070 */
+    --color-fg-subtle: 115 115 115; /* #737373 */
+
+    --color-border: 229 229 229; /* #e5e5e5 */
+    --color-border-subtle: 240 240 240; /* #f0f0f0 */
+    --color-border-medium: 204 204 204; /* #cccccc */
+
+    --selection-bg: #ffe9e0;
+    --selection-text: #c33d08;
+    --overlay: rgba(0, 0, 0, 0.72);
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --color-primary: 255 94 31;
+    --color-primary-hover: 255 112 56;
+    --color-primary-muted: 255 142 94; /* #ff8e5e */
+    --color-primary-text: 255 142 94; /* bright orange for text on dark surfaces */
+    --color-on-primary: 255 255 255;
+
+    --color-secondary: 56 169 255; /* #38a9ff */
+    --color-secondary-subtle: rgba(10, 149, 255, 0.15);
+
+    --color-tertiary: 25 212 148; /* #19d494 */
+    --color-tertiary-subtle: rgba(0, 189, 125, 0.15);
+
+    --color-error: 240 106 115; /* #f06a73 */
+    --color-error-subtle: rgba(181, 40, 49, 0.18);
+
+    --color-warning: 249 156 0;
+    --color-success: 0 199 88;
+
+    --color-bg: 15 15 15; /* #0f0f0f */
+    --color-surface: 23 23 23; /* #171717 */
+    --color-surface-low: 28 28 28; /* #1c1c1c */
+    --color-surface-container: 34 34 34; /* #222222 */
+    --color-surface-high: 38 38 38; /* #262626 */
+
+    --color-fg: 245 245 245;
+    --color-fg-muted: 163 163 163;
+    --color-fg-subtle: 140 140 140;
+
+    --color-border: 44 44 44;
+    --color-border-subtle: 35 35 35;
+    --color-border-medium: 64 64 64;
+
+    --selection-bg: rgba(255, 94, 31, 0.2);
+    --selection-text: #ff9c73;
+    --overlay: rgba(0, 0, 0, 0.72);
   }
 
   html,
   body {
-    background-color: var(--background);
-    color: var(--foreground);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    background-color: rgb(var(--color-bg));
+    color: rgb(var(--color-fg));
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: 1px;
   }
 
   ::selection {
-    background-color: var(--primary);
-    color: #ffffff;
-  }
-
-  option {
-    background-color: var(--surface-container);
-    color: var(--foreground);
+    background-color: var(--selection-bg);
+    color: var(--selection-text);
   }
 }
 
 @layer components {
-  /* Primary CTA — inverted high-contrast button with lavender inset bevel */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
-    background-color: var(--btn-primary-bg);
-    color: var(--btn-primary-fg);
-    box-shadow: var(--shadow-xl);
-  }
-  .btn-primary:hover:not(:disabled) {
-    background-color: var(--btn-primary-hover-bg);
-    color: var(--btn-primary-hover-fg);
-  }
-
-  /* Secondary — recessed dark container button */
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
-    background-color: var(--btn-secondary-bg);
-    color: var(--btn-secondary-fg);
-    border-color: var(--border);
-  }
-  .btn-secondary:hover:not(:disabled) {
-    background-color: var(--btn-secondary-hover-bg);
-    color: var(--btn-secondary-hover-fg);
-    border-color: var(--btn-secondary-hover-bg);
-  }
-
-  /* Nav link / chip — inverts on hover */
-  .chip {
-    @apply inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition sm:px-4 sm:py-1;
-    background-color: var(--surface-low);
-    color: var(--foreground);
-    border-color: var(--border);
-  }
-  .chip:hover {
-    background-color: var(--inverse-surface);
-    color: var(--inverse-surface-foreground);
-    border-color: var(--inverse-surface);
-  }
-
-  /* Card — tonal step above page, subtle border */
   .card {
-    @apply rounded-lg border p-6;
-    background-color: var(--card);
-    color: var(--card-foreground);
-    border-color: var(--border);
+    @apply rounded-xl border border-border bg-surface shadow-md;
   }
 
-  /* Input / select field — 16px on mobile to prevent iOS focus zoom */
+  .card-feature {
+    @apply rounded-2xl border border-border bg-surface shadow-lg;
+  }
+
   .field {
-    @apply w-full rounded-lg border px-3.5 py-3 text-base transition focus:outline-none sm:px-4 sm:text-sm;
-    background-color: var(--surface-low);
-    color: var(--foreground);
-    border-color: var(--border);
-  }
-  .field::placeholder {
-    color: var(--subtle-foreground);
-  }
-  .field:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(142, 108, 228, 0.22);
+    @apply w-full min-w-0 rounded-md border border-border bg-surface px-3 py-2 text-[13px] font-medium text-foreground placeholder:text-subtle;
   }
 
-  /* Small uppercase eyebrow label */
-  .eyebrow {
-    @apply flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em];
-    color: var(--primary);
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-md px-3 py-1.5 font-medium;
   }
 
-  /* Reversed-out badge */
-  .badge {
-    @apply inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-medium leading-snug sm:px-4 sm:text-xs;
-    background-color: var(--badge-bg);
-    color: var(--badge-fg);
+  a.chip {
+    @apply hover:bg-surface-low hover:text-primary-muted;
   }
 
-  /* Compact badge */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-primary px-3 py-1.5 text-base font-medium text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-6 py-3 text-base font-medium text-foreground transition hover:border-border-medium;
+  }
+
   .badge-sm {
-    @apply inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium;
-    background-color: var(--badge-bg);
-    color: var(--badge-fg);
+    @apply inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-container px-2.5 py-0.5 text-[13px] font-medium text-muted-foreground;
+  }
+
+  .badge-ai {
+    background-color: var(--color-tertiary-subtle);
+    color: rgb(var(--color-tertiary));
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium;
+  }
+
+  .badge-db {
+    background-color: var(--color-secondary-subtle);
+    color: rgb(var(--color-secondary));
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium;
+  }
+
+  .badge-error {
+    background-color: var(--color-error-subtle);
+    color: rgb(var(--color-error));
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-primary-muted;
+  }
+
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-foreground transition hover:border-primary hover:text-primary-muted disabled:opacity-50;
+  }
+
+  .nav-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary-muted;
+  }
+
+  .select-pill {
+    @apply rounded-full border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground focus:border-primary focus:outline-none;
+  }
+
+  .alert-error {
+    background-color: var(--color-error-subtle);
+    color: rgb(var(--color-error));
+    @apply rounded-xl border border-error/25 px-4 py-2.5 text-sm;
   }
 }

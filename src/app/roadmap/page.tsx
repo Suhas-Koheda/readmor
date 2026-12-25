@@ -79,12 +79,12 @@ const PHASES: Phase[] = [
 
 export default function RoadmapPage() {
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+    <main className="mx-auto max-w-4xl px-6 py-10 sm:py-14">
       <header className="mb-10 flex items-start justify-between gap-4 border-b border-border pb-6">
         <div>
           <Link
             href="/"
-            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
+            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary-muted"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to dictionary
@@ -93,7 +93,7 @@ export default function RoadmapPage() {
             <BookOpen className="h-3.5 w-3.5" />
             <span>ReadMor</span>
           </div>
-          <h1 className="font-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[44px] sm:tracking-[-0.035em]">
+          <h1 className="font-heading text-3xl font-medium leading-none tracking-tight text-foreground sm:text-5xl">
             Roadmap
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -107,7 +107,7 @@ export default function RoadmapPage() {
       <div className="space-y-8">
         {PHASES.map((phase) => (
           <section key={phase.title} className="card p-5 sm:p-6">
-            <span className="inline-flex items-center rounded-lg bg-primary/15 px-3 py-1 text-xs font-medium text-primary">
+            <span className="inline-flex items-center rounded-lg bg-primary/15 px-3 py-1 text-xs font-medium text-primary-muted">
               {phase.badge}
             </span>
             <h2 className="mt-3 font-heading text-2xl font-medium leading-snug tracking-[-0.02em] text-foreground">
@@ -120,7 +120,7 @@ export default function RoadmapPage() {
             <div className="mt-5 space-y-5">
               {phase.groups.map((group) => (
                 <div key={group.heading}>
-                  <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-subtle">
+                  <h3 className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.15em] text-subtle">
                     {group.heading}
                   </h3>
                   <ul className="space-y-2">

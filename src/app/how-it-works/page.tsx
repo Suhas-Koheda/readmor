@@ -63,12 +63,12 @@ const STEPS = [
 
 export default function HowItWorksPage() {
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+    <main className="mx-auto max-w-4xl px-6 py-10 sm:py-14">
       <header className="mb-10 flex items-start justify-between gap-4 border-b border-border pb-6">
         <div>
           <Link
             href="/"
-            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
+            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary-muted"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to dictionary
@@ -77,7 +77,7 @@ export default function HowItWorksPage() {
             <Sparkles className="h-3.5 w-3.5" />
             <span>ReadMor</span>
           </div>
-          <h1 className="font-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[44px] sm:tracking-[-0.035em]">
+          <h1 className="font-heading text-3xl font-medium leading-none tracking-tight text-foreground sm:text-5xl">
             How the Loop Works
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -98,7 +98,7 @@ export default function HowItWorksPage() {
               className="card flex gap-4 p-4 transition hover:border-primary/50 sm:p-6"
             >
               <div className="flex shrink-0 flex-col items-center gap-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary-muted">
                   <Icon className="h-5 w-5" />
                 </div>
                 <span className="font-mono text-[11px] font-medium text-subtle">

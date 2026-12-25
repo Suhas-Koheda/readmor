@@ -4,12 +4,12 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+    <main className="mx-auto max-w-4xl px-6 py-10 sm:py-14">
       <header className="mb-8 flex items-start justify-between gap-4 border-b border-border pb-6">
         <div>
           <Link
             href="/"
-            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
+            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary-muted"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to dictionary
@@ -18,7 +18,7 @@ export default function PrivacyPage() {
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>ReadMor</span>
           </div>
-          <h1 className="font-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[44px] sm:tracking-[-0.035em]">
+          <h1 className="font-heading text-3xl font-medium leading-none tracking-tight text-foreground sm:text-5xl">
             Privacy Policy
           </h1>
           <p className="mt-1.5 text-xs text-subtle">
