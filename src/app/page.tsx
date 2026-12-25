@@ -52,6 +52,34 @@ export default function HomePage() {
     fetchRecent();
   }, []);
 
+  function openWordInstantly(word: WordRecord) {
+    setError(null);
+    setTranslatedMeaning(null);
+    setAudioError(null);
+    setQuery(word.term);
+    setResult({
+      source: "db",
+      word: { ...word, lookup_count: word.lookup_count + 1 },
+    });
+    setRecentWords((prev) =>
+      prev.map((w) =>
+        w.id === word.id ? { ...w, lookup_count: w.lookup_count + 1 } : w
+      )
+    );
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    // Sync lookup count in background without blocking the UI
+    fetch("/api/lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        term: word.term,
+        language_code: word.language_code,
+      }),
+    })
+      .then(() => fetchRecent())
+      .catch(() => {});
+  }
+
   async function runLookup(termToSearch: string, langOverride?: string) {
     const cleaned = termToSearch.trim();
     if (!cleaned) return;
@@ -422,7 +450,7 @@ export default function HomePage() {
               <button
                 key={word.id}
                 type="button"
-                onClick={() => runLookup(word.term)}
+                onClick={() => openWordInstantly(word)}
                 className="card group p-4 text-left transition hover:border-primary/60 hover:bg-surface-high"
               >
                 <div className="flex items-start justify-between gap-2">
