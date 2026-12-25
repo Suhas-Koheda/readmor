@@ -6,9 +6,24 @@ import {
 } from "@/lib/db";
 import { lookupWithSarvam } from "@/lib/sarvam";
 import { LookupResponse, normalizeTerm } from "@/lib/types";
+import {
+  checkRateLimit,
+  getClientIp,
+  sanitizeDictionaryInput,
+  sanitizeLanguageCode,
+} from "@/lib/security";
 
-async function handleLookup(rawTerm: string, languageHint?: string) {
-  const trimmed = rawTerm.trim();
+async function handleLookup(req: NextRequest, rawTerm: string, languageHint?: string) {
+  const ip = getClientIp(req.headers);
+  if (!checkRateLimit(`lookup:${ip}`, 25, 60_000)) {
+    return NextResponse.json(
+      { error: "Too many lookups. Please wait a minute and try again." },
+      { status: 429 }
+    );
+  }
+
+  const trimmed = sanitizeDictionaryInput(rawTerm, 120);
+  const safeLang = sanitizeLanguageCode(languageHint);
   const normalized = normalizeTerm(trimmed);
 
   if (!normalized) {
@@ -19,7 +34,7 @@ async function handleLookup(rawTerm: string, languageHint?: string) {
   }
 
   // 1. Check cache (database) first
-  const cached = await findWordByNormalized(normalized, languageHint);
+  const cached = await findWordByNormalized(normalized, safeLang);
   if (cached) {
     const updated = (await incrementLookupCount(cached.id)) ?? {
       ...cached,
@@ -33,7 +48,7 @@ async function handleLookup(rawTerm: string, languageHint?: string) {
   }
 
   // 2. Cache miss -> fall back to Sarvam AI
-  const sarvamResult = await lookupWithSarvam(trimmed, languageHint);
+  const sarvamResult = await lookupWithSarvam(trimmed, safeLang);
 
   // 3. Persist into words table for future readers
   const saved = await insertWord({
@@ -70,7 +85,7 @@ export async function GET(req: NextRequest) {
       req.nextUrl.searchParams.get("term") ||
       "";
     const lang = req.nextUrl.searchParams.get("lang") || undefined;
-    return await handleLookup(term, lang);
+    return await handleLookup(req, term, lang);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Lookup failed";
     return NextResponse.json({ error: message }, { status: 500 });
@@ -84,7 +99,7 @@ export async function POST(req: NextRequest) {
     const lang = typeof body.language_code === "string" && body.language_code.trim()
       ? body.language_code.trim()
       : undefined;
-    return await handleLookup(term, lang);
+    return await handleLookup(req, term, lang);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Lookup failed";
     return NextResponse.json({ error: message }, { status: 500 });

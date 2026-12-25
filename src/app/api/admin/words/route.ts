@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteWordById, updateWordSource } from "@/lib/db";
+import {
+  checkRateLimit,
+  getClientIp,
+  safeCompareSecret,
+} from "@/lib/security";
 
 function isAuthorized(req: NextRequest): { ok: boolean; error?: string; status?: number } {
+  const ip = getClientIp(req.headers);
+  if (!checkRateLimit(`admin:${ip}`, 20, 60_000)) {
+    return { ok: false, error: "Too many admin requests. Try again in a minute.", status: 429 };
+  }
+
   const configured = process.env.ADMIN_PASSWORD?.trim();
   if (!configured) {
     return {
@@ -11,7 +21,7 @@ function isAuthorized(req: NextRequest): { ok: boolean; error?: string; status?:
     };
   }
   const provided = req.headers.get("x-admin-key")?.trim() || "";
-  if (provided !== configured) {
+  if (!provided || !safeCompareSecret(provided, configured)) {
     return { ok: false, error: "Unauthorized moderator password.", status: 401 };
   }
   return { ok: true };
@@ -25,8 +35,13 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const id = typeof body.id === "string" ? body.id : "";
-    const source = body.source === "community" ? "community" : body.source === "sarvam-ai" ? "sarvam-ai" : null;
+    const id = typeof body.id === "string" ? body.id.trim().slice(0, 128) : "";
+    const source =
+      body.source === "community"
+        ? "community"
+        : body.source === "sarvam-ai"
+        ? "sarvam-ai"
+        : null;
 
     if (!id || !source) {
       return NextResponse.json({ error: "Provide valid id and source." }, { status: 400 });
@@ -51,7 +66,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    const id = req.nextUrl.searchParams.get("id") || "";
+    const id = (req.nextUrl.searchParams.get("id") || "").trim().slice(0, 128);
     if (!id) {
       return NextResponse.json({ error: "Missing word id." }, { status: 400 });
     }
