@@ -1,30 +1,22 @@
-# ReadMor Agentic Lookup Loop
+# ReadMor lookup flow
 
-ReadMor uses a **cache-first, multi-step AI loop** designed to make Indian-language book reading fast, accurate, and community-powered.
+## Input and recognition
 
-## Step-by-Step Flow
+Readers can type a word, select text or draw a sketch. They can choose one of ten Indian languages or English, or leave detection to the model. The server trims input, strips control characters and checks language codes against an allowlist.
 
-1. **Input & Language Hint**
-   - The reader either types a word or sketches it on the handwriting `<canvas>` (`DrawModal`).
-   - They can select a specific language (Telugu, Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, or English) or leave it on **Auto-detect**.
-   - Input is cleaned and sanitized (`sanitizeDictionaryInput` + `sanitizeLanguageCode`) to remove control characters and prevent prompt injection.
+For drawings and page photos, `POST /api/ocr` calls `extractHandwritingWithDocumentAI()`. It uploads a PNG to Sarvam Document AI, polls the job and reads text blocks from the result. A recognized sketch starts a lookup. A page becomes editable text with tappable words. Local Tesseract recognition is available when the provider cannot read the image.
 
-2. **Handwriting Recognition (Day 2 Upgrade)**
-   - If the word was sketched, `POST /api/ocr` forwards the PNG image (and optional language hint) to Sarvam Document AI to convert it into text before lookup.
+## Standard and contextual lookups
 
-3. **Community Memory Check (Cache First)**
-   - `normalizeTerm()` strips punctuation/whitespace and checks the shared `words` table first (Turso / Supabase / local JSON).
-   - **Cache Hit:** Increments `lookup_count` and returns the saved entry instantaneously (`source: "db"`), with zero AI cost.
+1. For a standard search, `/api/lookup` normalizes the term and checks the shared dictionary. An exact miss triggers a paged scan for an unambiguous spelling variant. A hit increments the lookup count and returns `source: "db"`.
+2. On a miss, `lookupWithSarvam()` calls the chat completions endpoint with `sarvam-105b` by default. It requests the native script, transliteration, English meaning, explanation and examples. Standard results enter the dictionary with `source: "sarvam"` in the API response.
+3. Adding a sentence bypasses both cache reads and writes. Sarvam receives the word and sentence. The response uses `source: "context"` and can be saved to a local shelf.
+4. Without an API key, new and contextual definitions are unavailable. The server does not save placeholder definitions.
 
-4. **Sarvam 105B Reasoning Fallback (Cache Miss)**
-   - On a miss, `lookupWithSarvam()` calls `sarvam-105b` with strict JSON instructions and the reader's language hint.
-   - The model identifies/confirms the language, native script, transliteration, concise meaning, literary explanation, and example sentences.
-   - All returned fields are length-capped and sanitized before storage.
+## Optional actions
 
-5. **Persist & Grow the Dictionary**
-   - The new entry is saved into the `words` table so the *next* reader who searches that word gets an instant cache hit.
+- `POST /api/translate` calls `translateWithMayura()` with `mayura:v1` for the English gloss and each example translation. Same-language requests return the original text.
+- `POST /api/tts` calls `synthesizeWithBulbul()` with `bulbul:v3` for pronunciation. If audio is unavailable, the browser attempts speech synthesis.
+- Moderators use `/admin` to change entry sources, delete words and remove public contributions.
 
-6. **Optional Enrichment & Moderation**
-   - **Translation:** `translateWithMayura()` (`mayura:v1`) supports translating meanings and examples into any Indian language.
-   - **Audio (Day 2):** `synthesizeWithBulbul()` will add natural pronunciation audio.
-   - **Human-in-the-loop Moderation:** Moderators use `/admin` to verify/promote entries as `community` meanings or delete noisy/incorrect entries.
+See [the provider implementation](src/lib/sarvam.ts) and [known limits](README.md#known-hackathon-limits).

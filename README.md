@@ -2,6 +2,17 @@
 
 ReadMor is a shared dictionary and reading companion for Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. English is also available. The interface uses DM Sans, JetBrains Mono and script-specific Noto fonts.
 
+[Watch the 36-second demo](public/readmor-demo.mp4) · [Roadmap and preview status](ROADMAP.md) · [Lookup flow](AGENTIC_LOOP.md)
+
+## Sarvam integrations
+
+These four integrations use live endpoints with a configured API key. The automated suite uses a local fixture. See [the provider client](src/lib/sarvam.ts) and [API routes](src/app/api).
+
+- [x] **Sarvam 105B** provides standard and sentence-specific definitions through `/api/lookup`. The model is configurable.
+- [x] **Document AI** reads handwriting and page images through `/api/ocr`.
+- [x] **Sarvam Translate** uses Mayura `mayura:v1` through `/api/translate` for glosses and example translations.
+- [x] **Bulbul** uses `bulbul:v3` through `/api/tts` for pronunciation.
+
 ## Run locally
 
 Use Node.js 20 or 22 and npm. Run `npm ci` and `npm run dev`, then open [ReadMor](http://localhost:3000). The development and production build scripts copy the OCR worker, WebAssembly and language models into the ignored public/ocr directory. These assets must be served with the app.
@@ -44,7 +55,20 @@ Storage priority is Supabase, Turso, then local files. The local backend seeds t
 | /api/admin/words | GET, PATCH or DELETE | Requires x-admin-key. Verify credentials, change source or delete by id |
 | /api/community?topic=admin | GET or DELETE | Requires x-admin-key. List or remove posts by id |
 
-Public dictionary answers are user-submitted. The API omits private shelves, reader identifiers, book sentences and individual votes. Discussions currently use the latest 1,000 records per topic, including votes. Rate limits are in memory per server instance. On larger deployments use shared rate limiting and replace the paged spelling scan with an indexed alias table.
+Public dictionary answers are user-submitted. The API omits private shelves, reader identifiers, book sentences and individual votes.
+
+## Known hackathon limits
+
+- Rate limits live in memory per server instance and reset on restart. Multiple instances need a shared limiter.
+- After an exact miss, spelling matching scans dictionary rows in pages of 500. Cost grows with dictionary size. An indexed alias table is the next scaling step.
+- Discussions use the latest 1,000 records per topic, including votes. Badges reflect browser cookies and can change as votes leave that window.
+- The browser shortcut requires a viewer that exposes selection menus. PDF and e-book viewer compatibility still needs field testing.
+
+## Supabase access
+
+The browser calls Next.js routes. Server-side [word queries](src/lib/db.ts) and [community queries](src/lib/community.ts) use the same `supabaseHeaders()` helper with the service-role JWT. Keep this key server-only. The [Postgres schema](db/schema.sql) enables row-level security on both tables and defines no browser policies. The service role can bypass RLS under [Supabase’s key model](https://supabase.com/docs/guides/api/api-keys). Review existing grants and policies before applying this schema to a database shared with other clients.
+
+The [SQLite schema](db/schema.sqlite.sql) has the same application columns and indexes. SQLite stores identifiers, timestamps and example JSON as text. Access goes through the server using the Turso token.
 
 ## Verification
 

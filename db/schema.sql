@@ -38,7 +38,7 @@ as $$
   where id = word_id;
 $$;
 
-CREATE TABLE IF NOT EXISTS contributions (
+CREATE TABLE IF NOT EXISTS public.contributions (
   id TEXT PRIMARY KEY,
   topic TEXT NOT NULL,
   kind TEXT NOT NULL,
@@ -47,5 +47,16 @@ CREATE TABLE IF NOT EXISTS contributions (
   parent TEXT NOT NULL,
   created TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS contributions_topic ON contributions(topic,created);
-ALTER TABLE contributions ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS contributions_topic ON public.contributions(topic,created);
+-- ReadMor accesses both tables through the Next.js server.
+ALTER TABLE public.words ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contributions ENABLE ROW LEVEL SECURITY;
+
+-- Plain Postgres installations may not have Supabase roles.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON public.words, public.contributions TO service_role;
+    GRANT EXECUTE ON FUNCTION public.increment_word_lookup(uuid) TO service_role;
+  END IF;
+END $$;
