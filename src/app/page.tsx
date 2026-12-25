@@ -20,6 +20,7 @@ const QUICK_PICKS = ["ప్రపంచం", "संगम", "கனவு"];
 
 export default function HomePage() {
   const [query, setQuery] = useState("");
+  const [selectedLang, setSelectedLang] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LookupResponse | null>(null);
@@ -45,7 +46,7 @@ export default function HomePage() {
     fetchRecent();
   }, []);
 
-  async function runLookup(termToSearch: string) {
+  async function runLookup(termToSearch: string, langOverride?: string) {
     const cleaned = termToSearch.trim();
     if (!cleaned) return;
 
@@ -53,11 +54,16 @@ export default function HomePage() {
     setError(null);
     setQuery(cleaned);
 
+    const langToSend = langOverride !== undefined ? langOverride : selectedLang;
+
     try {
       const res = await fetch("/api/lookup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ term: cleaned }),
+        body: JSON.stringify({
+          term: cleaned,
+          ...(langToSend ? { language_code: langToSend } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -128,7 +134,21 @@ export default function HomePage() {
               aria-label="Word to look up"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedLang}
+              onChange={(e) => setSelectedLang(e.target.value)}
+              aria-label="Language"
+              title="Choose language so the AI understands your word accurately"
+              className="rounded-xl border border-paper-300 bg-paper-50 px-2.5 py-2.5 text-xs font-medium text-ink-700 focus:border-accent-terracotta focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+            >
+              <option value="">Auto-detect</option>
+              {Object.entries(LANGUAGE_LABELS).map(([code, label]) => (
+                <option key={code} value={code} className="text-ink-900">
+                  {label}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={() => setDrawOpen(true)}
@@ -342,6 +362,9 @@ export default function HomePage() {
       <footer className="mt-12 flex items-center justify-between border-t border-paper-200 pt-5 text-xs text-ink-500 dark:border-white/10 dark:text-paper-300">
         <span>ReadMor · Sarvam AI Year-End Hackathon</span>
         <div className="flex items-center gap-4">
+          <Link href="/how-it-works" className="hover:text-accent-terracotta">
+            How it works
+          </Link>
           <Link href="/roadmap" className="hover:text-accent-terracotta">
             Roadmap
           </Link>

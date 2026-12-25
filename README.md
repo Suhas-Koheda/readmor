@@ -6,6 +6,7 @@ When you encounter an unfamiliar word in a Telugu, Hindi, Tamil, Kannada, Malaya
 
 - **Live Demo:** https://readmor.vercel.app
 - **Roadmap:** [ROADMAP.md](./ROADMAP.md)
+- **Agentic Loop:** [AGENTIC_LOOP.md](./AGENTIC_LOOP.md) (also visual at `/how-it-works`)
 
 ## Architecture (Current State)
 
