@@ -9,5 +9,12 @@
     color: #1f1a17;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #161311;
+    color: #f4efe6;
   }
 }
