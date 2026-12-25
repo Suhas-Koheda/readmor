@@ -16,7 +16,7 @@ function isAuthorized(req: NextRequest): { ok: boolean; error?: string; status?:
   if (!configured) {
     return {
       ok: false,
-      error: "ADMIN_PASSWORD is not configured in environment variables.",
+      error: "Moderator access is not configured.",
       status: 503,
     };
   }

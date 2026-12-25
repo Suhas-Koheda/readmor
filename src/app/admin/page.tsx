@@ -134,7 +134,7 @@ export default function AdminPage() {
           className="rounded-2xl border border-paper-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/[0.04]"
         >
           <label className="block text-sm font-medium text-ink-900 dark:text-paper-50">
-            Moderator Password (`ADMIN_PASSWORD`)
+            Moderator Password
           </label>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input
