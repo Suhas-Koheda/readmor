@@ -60,7 +60,7 @@ export default function PrivacyPage() {
           <p className="mt-2">
             New terms and sentence-specific searches go to Sarvam. Sentence-specific
             definitions stay out of the shared dictionary. Translation sends the
-            meaning and example translations. Pronunciation sends the word.
+            meaning and example translations. Pronunciation sends the word. Reading an example sends its sentence and selected tone.
             Sketches and page images go to Sarvam for recognition, with a local
             fallback. Pasted passages stay in your browser until you select a word.
           </p>

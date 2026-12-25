@@ -16,7 +16,7 @@ For drawings and page photos, `POST /api/ocr` calls `extractHandwritingWithDocum
 ## Optional actions
 
 - `POST /api/translate` calls `translateWithMayura()` with `mayura:v1` for the English gloss and each example translation. Same-language requests return the original text.
-- `POST /api/tts` calls `synthesizeWithBulbul()` with `bulbul:v3` for pronunciation. If audio is unavailable, the browser attempts speech synthesis.
+- `POST /api/tts` calls `synthesizeWithBulbul()` with `bulbul:v3` for pronunciation. For examples, the same route first tries Sarvam’s latest TTS model when configured, with the selected reading tone and a language-specific or default narrator. Standard pronunciation is the fallback. If audio is unavailable, the browser attempts speech synthesis.
 - Moderators use `/admin` to change entry sources, delete words and remove public contributions.
 
 See [the provider implementation](src/lib/sarvam.ts) and [known limits](README.md#known-hackathon-limits).

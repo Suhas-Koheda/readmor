@@ -25,7 +25,15 @@ const provider = createServer(async (req, res) => {
     },
     "/translate": { translated_text: "translated" },
     "/text-to-speech": {
-      audios: data.model === "bulbul:v3" && data.text ? ["UklGRg=="] : [],
+      audios:
+        data.model === "fixture-reader" &&
+        data.text === "<happy>एक किताब" &&
+        data.language_code === "hi-IN" &&
+        data.speaker === "simran_hi_narration"
+          ? ["UklGRg=="]
+          : data.model === "bulbul:v3" && data.text
+            ? ["UklGRg=="]
+            : [],
     },
     "/doc-ai/v1/job/parse": { job_id: "test", status: "pending" },
     "/doc-ai/v1/job/test/status": { status: "completed" },
@@ -59,6 +67,7 @@ const server = spawn(
       ADMIN_PASSWORD: "testing",
       SARVAM_API_BASE_URL: "http://127.0.0.1:" + provider.address().port,
       SARVAM_API_KEY: "testing",
+      SARVAM_READER_MODEL: "fixture-reader",
     },
   },
 );
@@ -122,6 +131,17 @@ try {
       .translated_text,
     "translated",
   );
+  const example = {
+    mode: "example",
+    language_code: "hi",
+    text: "एक किताब",
+    tone: "happy",
+  };
+  assert.equal((await call("tts", example)).narrated, true);
+  const standard = await call("tts", { ...example, tone: "whisper" });
+  assert.match(standard.audio_url, /^data:audio/);
+  assert.ok(!standard.narrated);
+  await call("tts", { ...example, text: "x".repeat(491) }, "", 400);
   assert.match(
     (await call("tts", { text: "sample" })).audio_url,
     /^data:audio/,

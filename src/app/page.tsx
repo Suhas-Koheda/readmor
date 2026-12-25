@@ -31,7 +31,20 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LookupResponse | null>(null);
-  const [audioLoading, setAudioLoading] = useState(false);
+  const [audioLoading, setAudioLoading] = useState<number | null>(null);
+  const [tone, setTone] = useState("natural");
+  const playback = useRef<{
+    controller: AbortController;
+    audio?: HTMLAudioElement;
+  } | null>(null);
+  function stopAudio() {
+    playback.current?.controller.abort();
+    playback.current?.audio?.pause();
+    if (playback.current && "speechSynthesis" in window)
+      speechSynthesis.cancel();
+    playback.current = null;
+  }
+  useEffect(() => () => stopAudio(), []);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [translateTarget, setTranslateTarget] = useState("hi");
   const [translatedMeaning, setTranslatedMeaning] = useState<string | null>(
@@ -67,6 +80,8 @@ export default function HomePage() {
   function openWordInstantly(word: WordRecord) {
     setError(null);
     setTranslatedMeaning(null);
+    stopAudio();
+    setAudioLoading(null);
     setAudioError(null);
     request.current++;
     setLoading(false);
@@ -111,6 +126,8 @@ export default function HomePage() {
     setLoading(true);
     setError(null);
     setTranslatedMeaning(null);
+    stopAudio();
+    setAudioLoading(null);
     setAudioError(null);
     setQuery(cleaned);
 
@@ -152,41 +169,53 @@ export default function HomePage() {
     runLookup(query);
   }
 
-  async function handlePlayAudio() {
+  async function handlePlayAudio(index = -1) {
     if (!result) return;
-    setAudioLoading(true);
+    stopAudio();
+    const controller = new AbortController();
+    playback.current = { controller };
+    const word = result.word;
+    const text =
+      index < 0
+        ? word.script_text || word.term
+        : word.examples_json[index].sentence;
+    setAudioLoading(index);
     setAudioError(null);
     try {
-      const res = await fetch("/api/tts", {
+      const response = await fetch("/api/tts", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: result.word.script_text || result.word.term,
-          language_code: result.word.language_code,
+          text,
+          language_code: word.language_code,
+          mode: index < 0 ? "word" : "example",
+          tone,
         }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.audio_url) {
-        throw Error();
-      }
+      const data = await response.json();
+      if (controller.signal.aborted) return;
+      if (!response.ok || !data.audio_url) throw Error();
+      if (index >= 0 && tone !== "natural" && !data.narrated)
+        setAudioError("Using the standard voice for this example.");
       const audio = new Audio(data.audio_url);
+      playback.current = { controller, audio };
       await audio.play();
     } catch {
+      if (controller.signal.aborted) return;
       if ("speechSynthesis" in window) {
-        const utterance = new SpeechSynthesisUtterance(
-          result.word.script_text || result.word.term,
-        );
+        const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang =
-          (result.word.language_code === "od"
-            ? "or"
-            : result.word.language_code) + "-IN";
-        utterance.onerror = () =>
-          setAudioError("No compatible voice available.");
-        speechSynthesis.cancel();
+          (word.language_code === "od" ? "or" : word.language_code) + "-IN";
+        utterance.onerror = () => {
+          if (!controller.signal.aborted)
+            setAudioError("No compatible voice available.");
+        };
+        setAudioError("Using your device’s voice.");
         speechSynthesis.speak(utterance);
-      } else setAudioError("Could not play pronunciation audio.");
+      } else setAudioError("Could not play audio.");
     } finally {
-      setAudioLoading(false);
+      if (!controller.signal.aborted) setAudioLoading(null);
     }
   }
 
@@ -417,13 +446,13 @@ export default function HomePage() {
             </div>
             <button
               type="button"
-              disabled={audioLoading}
-              onClick={handlePlayAudio}
+              disabled={audioLoading === -1}
+              onClick={() => handlePlayAudio()}
               title="Listen to pronunciation (Bulbul TTS)"
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-low text-foreground transition hover:border-primary hover:text-primary-muted disabled:opacity-50 sm:h-10 sm:w-10"
               aria-label="Play pronunciation"
             >
-              {audioLoading ? (
+              {audioLoading === -1 ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Volume2 className="h-4 w-4" />
@@ -482,6 +511,18 @@ export default function HomePage() {
               <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.15em] text-subtle">
                 In a sentence
               </h3>
+              <label className="flex items-center gap-3 mb-3 text-sm text-muted-foreground">
+                AI reading voice
+                <select
+                  className="field w-auto"
+                  value={tone}
+                  onChange={(e) => setTone(e.target.value)}
+                >
+                  <option value="natural">Natural</option>
+                  <option value="happy">Happy</option>
+                  <option value="whisper">Whisper</option>
+                </select>
+              </label>
               <ul className="space-y-3">
                 {result.word.examples_json.map((ex, i) => (
                   <li
@@ -495,6 +536,21 @@ export default function HomePage() {
                       </p>
                     )}
                     <p className="mt-1">{ex.translation}</p>
+                    <button
+                      type="button"
+                      className="btn-secondary mt-3 text-sm px-3 py-1.5"
+                      onClick={() => handlePlayAudio(i)}
+                      disabled={audioLoading === i}
+                    >
+                      {audioLoading === i ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Volume2 size={16} />
+                      )}
+                      {audioLoading === i
+                        ? "Preparing audio…"
+                        : "Read sentence"}
+                    </button>
                   </li>
                 ))}
               </ul>

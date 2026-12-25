@@ -22,6 +22,7 @@ Copy .env.example to .env.local for provider access. Keep secrets on the server.
 | Setting | Purpose |
 | --- | --- |
 | SARVAM_API_KEY | New definitions, sentence context, speech, translation and document recognition |
+| SARVAM_READER_MODEL | Optional private server setting for Sarvam’s latest TTS model. Set only on accounts with access. Keep the identifier out of public configuration and logs. |
 | SARVAM_MODEL | Chat model, default sarvam-105b |
 | SARVAM_API_BASE_URL | Provider base URL, default https://api.sarvam.ai |
 | ADMIN_PASSWORD | Enables /admin and authenticated moderation requests |
@@ -35,7 +36,7 @@ Storage priority is Supabase, Turso, then local files. The local backend seeds t
 
 - Search a word or draw it. A standard lookup checks the normalized term, then unambiguous script and Romanized variants, then Sarvam. Variants fold Latin diacritics and common long vowels. Similar spellings can have different meanings. Choose a language to narrow matches.
 - Add a sentence to request its particular sense. Context requests bypass the shared cache and never publish the response. Saving a contextual definition to your shelf is optional.
-- Use the speaker button for Bulbul v3 audio. Browser speech is a fallback when installed. Translation uses the English gloss and each example’s English translation.
+- Use the speaker button for Bulbul v3 audio. Use **Read sentence** for natural, happy or whispered examples with Sarvam’s latest TTS model. If unavailable, examples use the standard voice. Browser speech is a fallback when installed. Translation uses the English gloss and each example’s English translation.
 - Open **Read a page** to paste a passage or select a page photo. Select the script above for local recognition. Images under the upload limit go to Sarvam Document AI first. The local Tesseract fallback defaults to English and is best for print. Only tapped words from pasted passages are looked up.
 - To look up selections from browser articles, PDFs and e-book viewers, download the extension under **Read a page**. Extract the ZIP, load the folder as an unpacked extension, and click the extension once on the ReadMor site you trust. Use the context menu on selected text. Viewer support varies. The extension uses no persistent access to page content.
 - Save words with an optional book title. Filter **Saved words** before sharing. Links contain a snapshot in the URL fragment. Anyone who receives the link can see those entries. Export a two-column UTF-8 TSV for flashcards, with the word on the front and meaning on the back.

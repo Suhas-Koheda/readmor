@@ -340,7 +340,7 @@ export async function synthesizeWithBulbul(
       "api-subscription-key": apiKey,
     },
     body: JSON.stringify({
-      text: text.slice(0, 120),
+      text: text.slice(0, 490),
       target_language_code: targetLang,
       speaker: "shubh",
       model: "bulbul:v3",
