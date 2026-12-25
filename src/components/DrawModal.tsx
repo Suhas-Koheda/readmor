@@ -26,9 +26,17 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Warm paper background so OCR gets high contrast
+    // Warm paper background with subtle script baseline guide
     ctx.fillStyle = "#FAF7F2";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#E8DFD1";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(24, canvas.height * 0.68);
+    ctx.lineTo(canvas.width - 24, canvas.height * 0.68);
+    ctx.stroke();
+    ctx.setLineDash([]);
     setHistory([canvas.toDataURL("image/png")]);
     setHasInk(false);
     setOcrNotice(null);

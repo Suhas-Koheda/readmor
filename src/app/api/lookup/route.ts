@@ -13,7 +13,12 @@ import {
   sanitizeLanguageCode,
 } from "@/lib/security";
 
-async function handleLookup(req: NextRequest, rawTerm: string, languageHint?: string) {
+async function handleLookup(
+  req: NextRequest,
+  rawTerm: string,
+  languageHint?: string,
+  rawContext?: string
+) {
   const ip = getClientIp(req.headers);
   if (!checkRateLimit(`lookup:${ip}`, 25, 60_000)) {
     return NextResponse.json(
@@ -48,7 +53,8 @@ async function handleLookup(req: NextRequest, rawTerm: string, languageHint?: st
   }
 
   // 2. Cache miss -> fall back to Sarvam AI
-  const sarvamResult = await lookupWithSarvam(trimmed, safeLang);
+  const safeContext = rawContext ? sanitizeDictionaryInput(rawContext, 300) : undefined;
+  const sarvamResult = await lookupWithSarvam(trimmed, safeLang, safeContext);
 
   // 3. Persist into words table for future readers
   const saved = await insertWord({
@@ -99,7 +105,8 @@ export async function POST(req: NextRequest) {
     const lang = typeof body.language_code === "string" && body.language_code.trim()
       ? body.language_code.trim()
       : undefined;
-    return await handleLookup(req, term, lang);
+    const contextSentence = typeof body.context_sentence === "string" ? body.context_sentence : undefined;
+    return await handleLookup(req, term, lang, contextSentence);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Lookup failed";
     return NextResponse.json({ error: message }, { status: 500 });

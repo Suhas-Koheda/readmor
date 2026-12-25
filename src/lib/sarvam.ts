@@ -20,7 +20,8 @@ const SARVAM_API_BASE = process.env.SARVAM_API_BASE_URL || "https://api.sarvam.a
  */
 export async function lookupWithSarvam(
   term: string,
-  languageHint?: string
+  languageHint?: string,
+  contextSentence?: string
 ): Promise<SarvamDictionaryEntry> {
   const apiKey = process.env.SARVAM_API_KEY?.trim();
 
@@ -59,9 +60,12 @@ Return ONLY valid JSON with these exact keys:
 }`;
 
   const safeTerm = JSON.stringify(term.slice(0, 120));
+  const safeContext = contextSentence
+    ? `\nSentence from book: ${JSON.stringify(contextSentence.slice(0, 300))}`
+    : "";
   const userPrompt = languageHint
-    ? `Define this dictionary term (language hint: ${languageHint}): ${safeTerm}`
-    : `Detect the Indian language and define this dictionary term: ${safeTerm}`;
+    ? `Define this dictionary term (language hint: ${languageHint}): ${safeTerm}${safeContext}`
+    : `Detect the Indian language and define this dictionary term: ${safeTerm}${safeContext}`;
 
   const res = await fetch(`${SARVAM_API_BASE}/v1/chat/completions`, {
     method: "POST",
@@ -181,18 +185,62 @@ export async function translateWithMayura(
 }
 
 /**
- * Day 2 Stub: Sarvam Bulbul for native pronunciation audio (TTS).
- * Endpoint placeholder: `${SARVAM_API_BASE}/text-to-speech`
+ * Sarvam Bulbul for native pronunciation audio (TTS).
+ * Endpoint: `${SARVAM_API_BASE}/text-to-speech`
  */
+const BULBUL_LANG_MAP: Record<string, string> = {
+  te: "te-IN",
+  hi: "hi-IN",
+  ta: "ta-IN",
+  kn: "kn-IN",
+  ml: "ml-IN",
+  bn: "bn-IN",
+  mr: "mr-IN",
+  gu: "gu-IN",
+  pa: "pa-IN",
+  en: "en-IN",
+};
+
 export async function synthesizeWithBulbul(
-  _text: string,
-  _languageCode: string
+  text: string,
+  languageCode: string
 ): Promise<{
   audio_url: string | null;
-  stub: true;
+  stub: boolean;
 }> {
+  const apiKey = process.env.SARVAM_API_KEY?.trim();
+  if (!apiKey) {
+    return { audio_url: null, stub: true };
+  }
+
+  const targetLang = BULBUL_LANG_MAP[languageCode] || "en-IN";
+  const res = await fetch(`${SARVAM_API_BASE}/text-to-speech`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-subscription-key": apiKey,
+    },
+    body: JSON.stringify({
+      inputs: [text.slice(0, 120)],
+      target_language_code: targetLang,
+      speaker: "anushka",
+      model: "bulbul:v2",
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "Unknown error");
+    throw new Error(`Bulbul TTS error (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
+  const base64Audio: string | undefined = data?.audios?.[0];
+  if (!base64Audio) {
+    return { audio_url: null, stub: false };
+  }
+
   return {
-    audio_url: null,
-    stub: true,
+    audio_url: `data:audio/wav;base64,${base64Audio}`,
+    stub: false,
   };
 }

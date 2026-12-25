@@ -21,9 +21,15 @@ const QUICK_PICKS = ["ప్రపంచం", "संगम", "கனவு"];
 export default function HomePage() {
   const [query, setQuery] = useState("");
   const [selectedLang, setSelectedLang] = useState("");
+  const [contextSentence, setContextSentence] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LookupResponse | null>(null);
+  const [audioLoading, setAudioLoading] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [translateTarget, setTranslateTarget] = useState("hi");
+  const [translatedMeaning, setTranslatedMeaning] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
 
   const [recentWords, setRecentWords] = useState<WordRecord[]>([]);
   const [dbBackend, setDbBackend] = useState<string>("local");
@@ -52,6 +58,8 @@ export default function HomePage() {
 
     setLoading(true);
     setError(null);
+    setTranslatedMeaning(null);
+    setAudioError(null);
     setQuery(cleaned);
 
     const langToSend = langOverride !== undefined ? langOverride : selectedLang;
@@ -63,6 +71,7 @@ export default function HomePage() {
         body: JSON.stringify({
           term: cleaned,
           ...(langToSend ? { language_code: langToSend } : {}),
+          ...(contextSentence.trim() ? { context_sentence: contextSentence.trim() } : {}),
         }),
       });
       const data = await res.json();
@@ -82,6 +91,60 @@ export default function HomePage() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     runLookup(query);
+  }
+
+  async function handlePlayAudio() {
+    if (!result) return;
+    setAudioLoading(true);
+    setAudioError(null);
+    try {
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: result.word.script_text || result.word.term,
+          language_code: result.word.language_code,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.audio_url) {
+        setAudioError(data.error || "Pronunciation audio unavailable right now.");
+        return;
+      }
+      const audio = new Audio(data.audio_url);
+      await audio.play();
+    } catch {
+      setAudioError("Could not play pronunciation audio.");
+    } finally {
+      setAudioLoading(false);
+    }
+  }
+
+  async function handleTranslate() {
+    if (!result) return;
+    setTranslating(true);
+    setTranslatedMeaning(null);
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: result.word.short_meaning,
+          source_lang: "en",
+          target_lang: translateTarget,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.translated_text) {
+        setTranslatedMeaning(String(data.translated_text));
+      } else {
+        setTranslatedMeaning(data.error || "Translation unavailable.");
+      }
+    } catch {
+      setTranslatedMeaning("Could not reach translation service.");
+    } finally {
+      setTranslating(false);
+    }
   }
 
   return (
@@ -175,6 +238,15 @@ export default function HomePage() {
           </div>
         </form>
 
+        <input
+          type="text"
+          value={contextSentence}
+          onChange={(e) => setContextSentence(e.target.value)}
+          placeholder="Optional: paste the sentence from your book for richer context..."
+          className="mt-2.5 w-full rounded-xl border border-paper-200 bg-white/60 px-4 py-2 text-xs text-ink-700 placeholder:text-ink-300 focus:border-accent-terracotta focus:outline-none dark:border-white/10 dark:bg-white/[0.03] dark:text-paper-200 dark:placeholder:text-paper-300/40"
+          aria-label="Optional book sentence context"
+        />
+
         {/* Quick picks */}
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-500 dark:text-paper-300">
           <span>Try:</span>
@@ -246,18 +318,55 @@ export default function HomePage() {
             </div>
             <button
               type="button"
-              disabled
-              title="Pronunciation audio (Bulbul TTS) coming in Day 2"
-              className="rounded-full border border-paper-200 bg-paper-50 p-2.5 text-ink-300 dark:border-white/10 dark:bg-white/5 dark:text-paper-300/40"
-              aria-label="Pronunciation coming soon"
+              disabled={audioLoading}
+              onClick={handlePlayAudio}
+              title="Listen to pronunciation (Bulbul TTS)"
+              className="rounded-full border border-paper-300 bg-paper-50 p-2.5 text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+              aria-label="Play pronunciation"
             >
-              <Volume2 className="h-4 w-4" />
+              {audioLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Volume2 className="h-4 w-4" />
+              )}
             </button>
           </div>
+
+          {audioError && (
+            <p className="mt-2 text-xs text-accent-terracotta">{audioError}</p>
+          )}
 
           <p className="mt-5 border-l-2 border-accent-terracotta pl-4 font-serif text-lg text-ink-900 dark:text-paper-50">
             {result.word.short_meaning}
           </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select
+              value={translateTarget}
+              onChange={(e) => setTranslateTarget(e.target.value)}
+              aria-label="Translate meaning to language"
+              className="rounded-lg border border-paper-200 bg-paper-50 px-2.5 py-1 text-xs text-ink-700 dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+            >
+              {Object.entries(LANGUAGE_LABELS).map(([code, label]) => (
+                <option key={code} value={code} className="text-ink-900">
+                  {label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={translating}
+              onClick={handleTranslate}
+              className="rounded-lg border border-paper-300 bg-paper-100 px-3 py-1 text-xs font-medium text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+            >
+              {translating ? "Translating..." : "Translate meaning"}
+            </button>
+            {translatedMeaning && (
+              <span className="text-sm text-accent-sage">
+                {translatedMeaning}
+              </span>
+            )}
+          </div>
 
           {result.word.detailed_explanation && (
             <p className="mt-4 text-sm leading-relaxed text-ink-700 dark:text-paper-200 sm:text-base">
