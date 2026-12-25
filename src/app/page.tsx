@@ -1,0 +1,322 @@
+"use client";
+
+import { useEffect, useState, FormEvent } from "react";
+import {
+  BookOpen,
+  Database,
+  Loader2,
+  PenTool,
+  Search,
+  Sparkles,
+  Volume2,
+} from "lucide-react";
+import { LANGUAGE_LABELS, LookupResponse, WordRecord } from "@/lib/types";
+
+const QUICK_PICKS = ["ప్రపంచం", "संगम", "கனவு"];
+
+export default function HomePage() {
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<LookupResponse | null>(null);
+
+  const [recentWords, setRecentWords] = useState<WordRecord[]>([]);
+  const [dbBackend, setDbBackend] = useState<string>("local");
+  const [loadingRecent, setLoadingRecent] = useState(true);
+
+  async function fetchRecent() {
+    try {
+      const res = await fetch("/api/words?limit=12");
+      if (!res.ok) return;
+      const data = await res.json();
+      setRecentWords(Array.isArray(data.words) ? data.words : []);
+      if (data.backend) setDbBackend(String(data.backend));
+    } finally {
+      setLoadingRecent(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchRecent();
+  }, []);
+
+  async function runLookup(termToSearch: string) {
+    const cleaned = termToSearch.trim();
+    if (!cleaned) return;
+
+    setLoading(true);
+    setError(null);
+    setQuery(cleaned);
+
+    try {
+      const res = await fetch("/api/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ term: cleaned }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Something went wrong during lookup.");
+        return;
+      }
+      setResult(data as LookupResponse);
+      fetchRecent();
+    } catch {
+      setError("Network error while looking up the word.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    runLookup(query);
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+      {/* Header */}
+      <header className="mb-10 flex items-start justify-between gap-4 border-b border-paper-200 pb-6">
+        <div>
+          <div className="mb-2 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-accent-terracotta">
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>Sarvam AI Year-End Hackathon</span>
+          </div>
+          <h1 className="font-serif text-4xl font-semibold tracking-tight text-ink-900 sm:text-5xl">
+            ReadMor
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-500 sm:text-base">
+            A crowdsourced Indian language reader dictionary. Search any word
+            you meet in a book — instant from community memory, powered by
+            Sarvam AI when it&apos;s new.
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full border border-paper-300 bg-paper-100 px-3 py-1 text-xs font-medium text-ink-700">
+          Store: {dbBackend}
+        </span>
+      </header>
+
+      {/* Search Bar */}
+      <section aria-label="Dictionary search" className="mb-8">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-3 rounded-2xl border border-paper-200 bg-white/80 p-3 shadow-sm sm:flex-row sm:items-center"
+        >
+          <div className="flex flex-1 items-center gap-3 px-2">
+            <Search className="h-5 w-5 shrink-0 text-ink-300" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Type a word in Telugu, Hindi, Tamil, Kannada..."
+              className="w-full bg-transparent py-2 font-serif text-lg text-ink-900 placeholder:font-sans placeholder:text-sm placeholder:text-ink-300 focus:outline-none"
+              aria-label="Word to look up"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled
+              title="Handwriting canvas OCR (Document AI) coming in Day 2"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-paper-200 bg-paper-100 px-3 py-2.5 text-xs font-medium text-ink-500 opacity-75"
+            >
+              <PenTool className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Draw</span>
+            </button>
+            <button
+              type="submit"
+              disabled={loading || !query.trim()}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-medium text-paper-50 transition hover:bg-accent-terracotta disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Looking up
+                </>
+              ) : (
+                "Look up"
+              )}
+            </button>
+          </div>
+        </form>
+
+        {/* Quick picks */}
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-500">
+          <span>Try:</span>
+          {QUICK_PICKS.map((word) => (
+            <button
+              key={word}
+              type="button"
+              onClick={() => runLookup(word)}
+              className="rounded-full border border-paper-200 bg-paper-100 px-3 py-1 font-serif text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta"
+            >
+              {word}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <p className="mt-3 rounded-xl border border-accent-terracotta/30 bg-accent-terracotta/5 px-4 py-2.5 text-sm text-accent-terracotta">
+            {error}
+          </p>
+        )}
+      </section>
+
+      {/* Active Result Card */}
+      {result && (
+        <section
+          aria-label="Lookup result"
+          className="mb-12 rounded-2xl border border-paper-200 bg-white p-6 shadow-sm sm:p-8"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {result.source === "db" ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-sage/10 px-3 py-1 text-xs font-medium text-accent-sage">
+                  <Database className="h-3.5 w-3.5" />
+                  Cache hit · from community DB
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-terracotta/10 px-3 py-1 text-xs font-medium text-accent-terracotta">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Generated by Sarvam AI · saved to DB
+                </span>
+              )}
+              <span className="rounded-full border border-paper-200 bg-paper-50 px-2.5 py-1 text-xs text-ink-500">
+                {LANGUAGE_LABELS[result.word.language_code] ||
+                  result.word.language_code.toUpperCase()}
+              </span>
+            </div>
+            <span className="text-xs text-ink-500">
+              Looked up {result.word.lookup_count}{" "}
+              {result.word.lookup_count === 1 ? "time" : "times"}
+            </span>
+          </div>
+
+          {result.notice && (
+            <p className="mb-4 rounded-xl border border-accent-ochre/25 bg-accent-ochre/5 px-3.5 py-2 text-xs text-accent-ochre">
+              {result.notice}
+            </p>
+          )}
+
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="font-serif text-3xl font-semibold text-ink-900 sm:text-4xl">
+                {result.word.script_text || result.word.term}
+              </h2>
+              {result.word.transliteration && (
+                <p className="mt-1 text-base italic text-ink-500">
+                  {result.word.transliteration}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled
+              title="Pronunciation audio (Bulbul TTS) coming in Day 2"
+              className="rounded-full border border-paper-200 bg-paper-50 p-2.5 text-ink-300"
+              aria-label="Pronunciation coming soon"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+          </div>
+
+          <p className="mt-5 border-l-2 border-accent-terracotta pl-4 font-serif text-lg text-ink-900">
+            {result.word.short_meaning}
+          </p>
+
+          {result.word.detailed_explanation && (
+            <p className="mt-4 text-sm leading-relaxed text-ink-700 sm:text-base">
+              {result.word.detailed_explanation}
+            </p>
+          )}
+
+          {result.word.examples_json?.length > 0 && (
+            <div className="mt-6 border-t border-paper-200 pt-5">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.15em] text-ink-500">
+                In a sentence
+              </h3>
+              <ul className="space-y-3">
+                {result.word.examples_json.map((ex, i) => (
+                  <li
+                    key={i}
+                    className="rounded-xl bg-paper-50 p-3.5 text-sm text-ink-700"
+                  >
+                    <p className="font-serif text-base text-ink-900">
+                      {ex.sentence}
+                    </p>
+                    {ex.transliteration && (
+                      <p className="mt-0.5 text-xs italic text-ink-500">
+                        {ex.transliteration}
+                      </p>
+                    )}
+                    <p className="mt-1 text-ink-700">{ex.translation}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Recently Discovered Feed */}
+      <section aria-label="Recently discovered by readers">
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 className="font-serif text-2xl font-semibold text-ink-900">
+            Recently discovered by readers
+          </h2>
+          <span className="text-xs text-ink-500">
+            {recentWords.length} saved
+          </span>
+        </div>
+
+        {loadingRecent ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="h-24 animate-pulse rounded-xl border border-paper-200 bg-paper-100"
+              />
+            ))}
+          </div>
+        ) : recentWords.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-paper-300 bg-paper-100/50 p-6 text-center text-sm text-ink-500">
+            No words saved yet. Search a word above to seed the dictionary.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {recentWords.map((word) => (
+              <button
+                key={word.id}
+                type="button"
+                onClick={() => runLookup(word.term)}
+                className="group rounded-xl border border-paper-200 bg-white/75 p-4 text-left transition hover:border-accent-terracotta/50 hover:bg-white hover:shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-serif text-xl font-medium text-ink-900 group-hover:text-accent-terracotta">
+                    {word.script_text || word.term}
+                  </span>
+                  <span className="rounded-full bg-paper-100 px-2 py-0.5 text-[11px] font-medium text-ink-500">
+                    {LANGUAGE_LABELS[word.language_code] ||
+                      word.language_code.toUpperCase()}
+                  </span>
+                </div>
+                {word.transliteration && (
+                  <p className="text-xs italic text-ink-500">
+                    {word.transliteration}
+                  </p>
+                )}
+                <p className="mt-2 line-clamp-2 text-sm text-ink-700">
+                  {word.short_meaning}
+                </p>
+                <div className="mt-3 flex items-center justify-between text-[11px] text-ink-300">
+                  <span>{word.source}</span>
+                  <span>{word.lookup_count} lookups</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

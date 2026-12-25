@@ -1,0 +1,162 @@
+import { WordExample } from "./types";
+
+export interface SarvamDictionaryEntry {
+  language_code: string;
+  script_text: string;
+  transliteration: string;
+  short_meaning: string;
+  detailed_explanation: string;
+  examples: WordExample[];
+  audio_url: string | null;
+  used_mock: boolean;
+}
+
+const SARVAM_API_BASE = process.env.SARVAM_API_BASE_URL || "https://api.sarvam.ai";
+
+/**
+ * Calls Sarvam AI chat completion API to produce a structured dictionary entry.
+ * Falls back cleanly to a clear placeholder entry when SARVAM_API_KEY is not set
+ * so the Day 1 UI and cache-first flow can be tested immediately.
+ */
+export async function lookupWithSarvam(
+  term: string,
+  languageHint?: string
+): Promise<SarvamDictionaryEntry> {
+  const apiKey = process.env.SARVAM_API_KEY?.trim();
+
+  if (!apiKey) {
+    return {
+      language_code: languageHint || "en",
+      script_text: term,
+      transliteration: term,
+      short_meaning: `Pending Sarvam AI lookup for "${term}"`,
+      detailed_explanation:
+        "Add SARVAM_API_KEY to .env.local to fetch live structured definitions, script normalization, and usage examples from Sarvam AI. This placeholder entry was cached so you can verify the DB-first flow.",
+      examples: [
+        {
+          sentence: `Sample context sentence featuring "${term}".`,
+          transliteration: "",
+          translation: "Replace with live Sarvam AI examples once your API key is configured.",
+        },
+      ],
+      audio_url: null,
+      used_mock: true,
+    };
+  }
+
+  const systemPrompt = `You are ReadMor, a concise, accurate Indian-language literary dictionary.
+Return ONLY valid JSON with these exact keys:
+{
+  "language_code": "one of te, hi, ta, kn, ml, bn, mr, gu, pa, en",
+  "script_text": "word in its native script",
+  "transliteration": "Latin transliteration with simple diacritics",
+  "short_meaning": "brief English gloss (max 12 words)",
+  "detailed_explanation": "clear 2-3 sentence literary and everyday explanation",
+  "examples": [
+    { "sentence": "example in native script", "transliteration": "latin transliteration", "translation": "English translation" }
+  ]
+}`;
+
+  const userPrompt = languageHint
+    ? `Define the word or phrase: "${term}" (language hint: ${languageHint}).`
+    : `Detect the Indian language and define the word or phrase: "${term}".`;
+
+  const res = await fetch(`${SARVAM_API_BASE}/v1/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-subscription-key": apiKey,
+    },
+    body: JSON.stringify({
+      model: process.env.SARVAM_MODEL || "sarvam-m",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.2,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "Unknown error");
+    throw new Error(`Sarvam AI API error (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
+  const content: string = data?.choices?.[0]?.message?.content ?? "{}";
+
+  // Extract JSON block in case the model wraps it in markdown fences
+  const cleaned = content
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+
+  const parsed = JSON.parse(cleaned);
+
+  return {
+    language_code: String(parsed.language_code || languageHint || "en"),
+    script_text: String(parsed.script_text || term),
+    transliteration: String(parsed.transliteration || term),
+    short_meaning: String(parsed.short_meaning || "Meaning unavailable"),
+    detailed_explanation: String(parsed.detailed_explanation || ""),
+    examples: Array.isArray(parsed.examples) ? parsed.examples : [],
+    audio_url: null,
+    used_mock: false,
+  };
+}
+
+// ============================================================================
+// Day 2 Integration Stubs (Handwriting OCR, Translation, Text-to-Speech)
+// ============================================================================
+
+/**
+ * Day 2 Stub: Sarvam Document AI OCR for handwriting canvas image data.
+ * Endpoint placeholder: `${SARVAM_API_BASE}/document-ai/extract`
+ */
+export async function extractHandwritingWithDocumentAI(_imageBase64: string): Promise<{
+  text: string;
+  confidence: number;
+  stub: true;
+}> {
+  return {
+    text: "",
+    confidence: 0,
+    stub: true,
+  };
+}
+
+/**
+ * Day 2 Stub: Sarvam Mayura for translation & script detection.
+ * Endpoint placeholder: `${SARVAM_API_BASE}/translate`
+ */
+export async function translateWithMayura(
+  text: string,
+  _sourceLang: string,
+  _targetLang = "en-IN"
+): Promise<{
+  translated_text: string;
+  stub: true;
+}> {
+  return {
+    translated_text: text,
+    stub: true,
+  };
+}
+
+/**
+ * Day 2 Stub: Sarvam Bulbul for native pronunciation audio (TTS).
+ * Endpoint placeholder: `${SARVAM_API_BASE}/text-to-speech`
+ */
+export async function synthesizeWithBulbul(
+  _text: string,
+  _languageCode: string
+): Promise<{
+  audio_url: string | null;
+  stub: true;
+}> {
+  return {
+    audio_url: null,
+    stub: true,
+  };
+}

@@ -1,0 +1,435 @@
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { WordExample, WordRecord, normalizeTerm } from "./types";
+
+const LOCAL_DATA_DIR = path.join(process.cwd(), ".data");
+const LOCAL_STORE_FILE = path.join(LOCAL_DATA_DIR, "readmor-words.json");
+
+const SEED_WORDS: WordRecord[] = [
+  {
+    id: "seed-te-prapancham",
+    term: "ప్రపంచం",
+    normalized_term: "ప్రపంచం",
+    language_code: "te",
+    script_text: "ప్రపంచం",
+    transliteration: "prapañcaṁ",
+    short_meaning: "The world; universe; earthly existence",
+    detailed_explanation:
+      "Commonly used in Telugu literature and everyday conversation to mean the world, society, or the entire cosmos. Rooted in Sanskrit 'prapañca', it often carries a nuanced sense of the sprawling, bustling reality around us.",
+    examples_json: [
+      {
+        sentence: "పుస్తకాలు మనకు కొత్త ప్రపంచాన్ని చూపిస్తాయి.",
+        transliteration: "Pustakālu manaku kotta prapañcānni cūpistāyi.",
+        translation: "Books show us a new world.",
+      },
+    ],
+    audio_url: null,
+    source: "community",
+    lookup_count: 14,
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(),
+  },
+  {
+    id: "seed-hi-sangam",
+    term: "संगम",
+    normalized_term: "संगम",
+    language_code: "hi",
+    script_text: "संगम",
+    transliteration: "saṅgam",
+    short_meaning: "Confluence; meeting point; union",
+    detailed_explanation:
+      "Literally the meeting of rivers, 'sangam' is widely used across Hindi poetry and prose to describe a harmonious blending of ideas, cultures, memories, or lives.",
+    examples_json: [
+      {
+        sentence: "यह किताब इतिहास और कविता का सुंदर संगम है।",
+        transliteration: "Yah kitāb itihās aur kavitā kā sundar saṅgam hai.",
+        translation: "This book is a beautiful confluence of history and poetry.",
+      },
+    ],
+    audio_url: null,
+    source: "community",
+    lookup_count: 9,
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
+  },
+  {
+    id: "seed-ta-kanavu",
+    term: "கனவு",
+    normalized_term: "கனவு",
+    language_code: "ta",
+    script_text: "கனவு",
+    transliteration: "kaṉavu",
+    short_meaning: "Dream; aspiration; vision",
+    detailed_explanation:
+      "Used both for dreams seen in sleep and for deeply held ambitions in Tamil literature. It appears frequently in modern essays, songs, and stories about hope and imagination.",
+    examples_json: [
+      {
+        sentence: "ஒவ்வொரு கனவும் ஒரு புதிய தொடக்கம்.",
+        transliteration: "Ovvoru kaṉavum oru putiya toṭakkam.",
+        translation: "Every dream is a new beginning.",
+      },
+    ],
+    audio_url: null,
+    source: "sarvam-ai",
+    lookup_count: 6,
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
+  },
+];
+
+export type DbBackend = "supabase" | "turso" | "local";
+
+export function getActiveDbBackend(): DbBackend {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return "supabase";
+  }
+  if (process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN) {
+    return "turso";
+  }
+  return "local";
+}
+
+function parseExamples(raw: unknown): WordExample[] {
+  if (Array.isArray(raw)) return raw as WordExample[];
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as WordExample[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function normalizeRow(row: Record<string, unknown>): WordRecord {
+  return {
+    id: String(row.id ?? crypto.randomUUID()),
+    term: String(row.term ?? ""),
+    normalized_term: String(row.normalized_term ?? ""),
+    language_code: String(row.language_code ?? "en"),
+    script_text: String(row.script_text ?? ""),
+    transliteration: String(row.transliteration ?? ""),
+    short_meaning: String(row.short_meaning ?? ""),
+    detailed_explanation: String(row.detailed_explanation ?? ""),
+    examples_json: parseExamples(row.examples_json),
+    audio_url: row.audio_url ? String(row.audio_url) : null,
+    source: row.source === "community" ? "community" : "sarvam-ai",
+    lookup_count: Number(row.lookup_count ?? 1),
+    created_at: String(row.created_at ?? new Date().toISOString()),
+  };
+}
+
+// ---------- Local JSON fallback (zero-config Day 1 dev store) ----------
+
+function readLocalWords(): WordRecord[] {
+  try {
+    if (!fs.existsSync(LOCAL_STORE_FILE)) {
+      fs.mkdirSync(LOCAL_DATA_DIR, { recursive: true });
+      fs.writeFileSync(LOCAL_STORE_FILE, JSON.stringify(SEED_WORDS, null, 2), "utf8");
+      return [...SEED_WORDS];
+    }
+    const content = fs.readFileSync(LOCAL_STORE_FILE, "utf8");
+    const parsed = JSON.parse(content);
+    return Array.isArray(parsed) ? parsed.map((r) => normalizeRow(r)) : [...SEED_WORDS];
+  } catch {
+    return [...SEED_WORDS];
+  }
+}
+
+function writeLocalWords(words: WordRecord[]): void {
+  fs.mkdirSync(LOCAL_DATA_DIR, { recursive: true });
+  fs.writeFileSync(LOCAL_STORE_FILE, JSON.stringify(words, null, 2), "utf8");
+}
+
+// ---------- Supabase REST helpers ----------
+
+function supabaseHeaders(): Record<string, string> {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  return {
+    apikey: key,
+    Authorization: `Bearer ${key}`,
+    "Content-Type": "application/json",
+    Prefer: "return=representation",
+  };
+}
+
+// ---------- Public DB API ----------
+
+export async function findWordByNormalized(
+  rawTerm: string,
+  languageCode?: string
+): Promise<WordRecord | null> {
+  const normalized = normalizeTerm(rawTerm);
+  if (!normalized) return null;
+
+  const backend = getActiveDbBackend();
+
+  if (backend === "supabase") {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
+    const params = new URLSearchParams({
+      select: "*",
+      normalized_term: `eq.${normalized}`,
+      limit: "1",
+    });
+    if (languageCode) params.set("language_code", `eq.${languageCode}`);
+
+    const res = await fetch(`${base}/rest/v1/words?${params.toString()}`, {
+      headers: supabaseHeaders(),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Record<string, unknown>[];
+    return rows[0] ? normalizeRow(rows[0]) : null;
+  }
+
+  if (backend === "turso") {
+    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const sql = languageCode
+      ? "SELECT * FROM words WHERE normalized_term = ? AND language_code = ? LIMIT 1"
+      : "SELECT * FROM words WHERE normalized_term = ? LIMIT 1";
+    const args = languageCode
+      ? [
+          { type: "text", value: normalized },
+          { type: "text", value: languageCode },
+        ]
+      : [{ type: "text", value: normalized }];
+
+    const res = await fetch(`${url}/v2/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.TURSO_AUTH_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [{ type: "execute", stmt: { sql, args } }, { type: "close" }],
+      }),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const result = data?.results?.[0]?.response?.result;
+    if (!result?.rows?.length) return null;
+    const rowObj: Record<string, unknown> = {};
+    result.cols.forEach((col: { name: string }, i: number) => {
+      rowObj[col.name] = result.rows[0][i]?.value ?? null;
+    });
+    return normalizeRow(rowObj);
+  }
+
+  // Local fallback
+  const words = readLocalWords();
+  const match = words.find((w) => {
+    const termMatch = w.normalized_term === normalized;
+    const langMatch = languageCode ? w.language_code === languageCode : true;
+    return termMatch && langMatch;
+  });
+  return match ?? null;
+}
+
+export async function incrementLookupCount(id: string): Promise<WordRecord | null> {
+  const backend = getActiveDbBackend();
+
+  if (backend === "supabase") {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
+    // Prefer RPC if created; fall back to read+patch
+    await fetch(`${base}/rest/v1/rpc/increment_word_lookup`, {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({ word_id: id }),
+    }).catch(() => {});
+
+    const res = await fetch(`${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}&limit=1`, {
+      headers: supabaseHeaders(),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Record<string, unknown>[];
+    return rows[0] ? normalizeRow(rows[0]) : null;
+  }
+
+  if (backend === "turso") {
+    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const res = await fetch(`${url}/v2/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.TURSO_AUTH_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [
+          {
+            type: "execute",
+            stmt: {
+              sql: "UPDATE words SET lookup_count = lookup_count + 1 WHERE id = ? RETURNING *",
+              args: [{ type: "text", value: id }],
+            },
+          },
+          { type: "close" },
+        ],
+      }),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const result = data?.results?.[0]?.response?.result;
+    if (!result?.rows?.length) return null;
+    const rowObj: Record<string, unknown> = {};
+    result.cols.forEach((col: { name: string }, i: number) => {
+      rowObj[col.name] = result.rows[0][i]?.value ?? null;
+    });
+    return normalizeRow(rowObj);
+  }
+
+  const words = readLocalWords();
+  const idx = words.findIndex((w) => w.id === id);
+  if (idx === -1) return null;
+  words[idx] = { ...words[idx], lookup_count: words[idx].lookup_count + 1 };
+  writeLocalWords(words);
+  return words[idx];
+}
+
+export async function insertWord(
+  input: Omit<WordRecord, "id" | "lookup_count" | "created_at">
+): Promise<WordRecord> {
+  const newWord: WordRecord = {
+    ...input,
+    id: crypto.randomUUID(),
+    lookup_count: 1,
+    created_at: new Date().toISOString(),
+  };
+
+  const backend = getActiveDbBackend();
+
+  if (backend === "supabase") {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
+    const res = await fetch(`${base}/rest/v1/words`, {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({
+        term: newWord.term,
+        normalized_term: newWord.normalized_term,
+        language_code: newWord.language_code,
+        script_text: newWord.script_text,
+        transliteration: newWord.transliteration,
+        short_meaning: newWord.short_meaning,
+        detailed_explanation: newWord.detailed_explanation,
+        examples_json: newWord.examples_json,
+        audio_url: newWord.audio_url,
+        source: newWord.source,
+        lookup_count: 1,
+      }),
+    });
+    if (res.ok) {
+      const rows = (await res.json()) as Record<string, unknown>[];
+      if (rows[0]) return normalizeRow(rows[0]);
+    }
+  }
+
+  if (backend === "turso") {
+    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const res = await fetch(`${url}/v2/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.TURSO_AUTH_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [
+          {
+            type: "execute",
+            stmt: {
+              sql: `INSERT INTO words
+                (id, term, normalized_term, language_code, script_text, transliteration, short_meaning, detailed_explanation, examples_json, audio_url, source, lookup_count, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              args: [
+                { type: "text", value: newWord.id },
+                { type: "text", value: newWord.term },
+                { type: "text", value: newWord.normalized_term },
+                { type: "text", value: newWord.language_code },
+                { type: "text", value: newWord.script_text },
+                { type: "text", value: newWord.transliteration },
+                { type: "text", value: newWord.short_meaning },
+                { type: "text", value: newWord.detailed_explanation },
+                { type: "text", value: JSON.stringify(newWord.examples_json) },
+                newWord.audio_url
+                  ? { type: "text", value: newWord.audio_url }
+                  : { type: "null" },
+                { type: "text", value: newWord.source },
+                { type: "integer", value: String(newWord.lookup_count) },
+                { type: "text", value: newWord.created_at },
+              ],
+            },
+          },
+          { type: "close" },
+        ],
+      }),
+    });
+    if (res.ok) return newWord;
+  }
+
+  const words = readLocalWords();
+  words.unshift(newWord);
+  writeLocalWords(words);
+  return newWord;
+}
+
+export async function listRecentWords(limit = 12): Promise<WordRecord[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const backend = getActiveDbBackend();
+
+  if (backend === "supabase") {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
+    const res = await fetch(
+      `${base}/rest/v1/words?select=*&order=created_at.desc&limit=${safeLimit}`,
+      {
+        headers: supabaseHeaders(),
+        cache: "no-store",
+      }
+    );
+    if (res.ok) {
+      const rows = (await res.json()) as Record<string, unknown>[];
+      return rows.map((r) => normalizeRow(r));
+    }
+  }
+
+  if (backend === "turso") {
+    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const res = await fetch(`${url}/v2/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.TURSO_AUTH_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [
+          {
+            type: "execute",
+            stmt: {
+              sql: "SELECT * FROM words ORDER BY created_at DESC LIMIT ?",
+              args: [{ type: "integer", value: String(safeLimit) }],
+            },
+          },
+          { type: "close" },
+        ],
+      }),
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const result = data?.results?.[0]?.response?.result;
+      if (result?.rows) {
+        return result.rows.map((r: { value: unknown }[]) => {
+          const obj: Record<string, unknown> = {};
+          result.cols.forEach((col: { name: string }, i: number) => {
+            obj[col.name] = r[i]?.value ?? null;
+          });
+          return normalizeRow(obj);
+        });
+      }
+    }
+  }
+
+  const words = readLocalWords();
+  return words
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, safeLimit);
+}
