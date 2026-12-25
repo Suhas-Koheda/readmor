@@ -37,7 +37,7 @@ Storage priority is Supabase, Turso, then local files. The local backend seeds t
 - Search a word or draw it. A standard lookup checks the normalized term, then unambiguous script and Romanized variants, then Sarvam. Variants fold Latin diacritics and common long vowels. Similar spellings can have different meanings. Choose a language to narrow matches.
 - Add a sentence to request its particular sense. Context requests bypass the shared cache and never publish the response. Saving a contextual definition to your shelf is optional.
 - Use the speaker button for Bulbul v3 audio. Use **Read sentence** for natural, happy or whispered examples with Sarvam’s latest TTS model. If unavailable, examples use the standard voice. Browser speech is a fallback when installed. Translation uses the English gloss and each example’s English translation.
-- Open **Read a page** to paste a passage or select a page photo. Select the script above for local recognition. Images under the upload limit go to Sarvam Document AI first. The local Tesseract fallback defaults to English and is best for print. Only tapped words from pasted passages are looked up.
+- Open **Read a page** to paste a passage or select a page photo. Select the script above for local recognition. Images under the upload limit go to Sarvam Document AI first. The local Tesseract fallback defaults to English and is best for print. Drag a box on the photo before submitting to send only that area. Correct the recognized text, highlight a phrase or choose a line, then ask for an explanation or follow-up in your preferred language. Read aloud is enabled by default. The assistant sends the selection, question and previous answer to Sarvam without storing the conversation. Tapping a word still performs a standard dictionary lookup.
 - To look up selections from browser articles, PDFs and e-book viewers, download the extension under **Read a page**. Extract the ZIP, load the folder as an unpacked extension, and click the extension once on the ReadMor site you trust. Use the context menu on selected text. Viewer support varies. The extension uses no persistent access to page content.
 - Save words with an optional book title. Filter **Saved words** before sharing. Links contain a snapshot in the URL fragment. Anyone who receives the link can see those entries. Export a two-column UTF-8 TSV for flashcards, with the word on the front and meaning on the back.
 - Post public notes on standard definitions or request a definition in **Ask readers**. Helpful votes are counted once per anonymous browser cookie per target. Three distinct helpful votes on a reply earn a contributor badge on that reply. This is a community signal, not proof of identity. The moderator can review entries and remove public contributions at /admin.
@@ -50,7 +50,8 @@ Storage priority is Supabase, Turso, then local files. The local backend seeds t
 | /api/words?limit=12 | GET | Recent entries, up to 50 |
 | /api/ocr | POST | PNG data URL in image, optional language_code and page boolean |
 | /api/translate | POST | text, source_lang and target_lang |
-| /api/tts | POST | text and language_code |
+| /api/tts | POST | text and language_code, optional example mode and tone |
+| /api/explain | POST | passage (up to 1,500 characters), optional question, previous answer and language |
 | /api/community?topic=board | GET or POST | Board or word ID. GET issues a reader cookie. POST accepts kind, content, lang and parent as applicable |
 | /api/dictionary?q=संगम&lang=hi | GET | Public CORS JSON with community words and reader answers. Omit q for recent results. No AI requests or counter changes |
 | /api/admin/words | GET, PATCH or DELETE | Requires x-admin-key. Verify credentials, change source or delete by id |

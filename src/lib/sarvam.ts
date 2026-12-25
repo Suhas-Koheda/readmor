@@ -120,7 +120,7 @@ Return ONLY valid JSON with these exact keys:
  * 2. Poll GET /doc-ai/v1/job/{job_id}/status
  * 3. Fetch GET /doc-ai/v1/job/{job_id}/results
  */
-function extractTextFromDocAiResults(payload: unknown): string {
+function extractTextFromDocAiResults(payload: unknown, page: boolean): string {
   if (!payload || typeof payload !== "object") return "";
   const obj = payload as Record<string, unknown>;
   const chunks: string[] = [];
@@ -156,6 +156,12 @@ function extractTextFromDocAiResults(payload: unknown): string {
   };
 
   collect(obj);
+  if (page)
+    return chunks
+      .join("\n")
+      .replace(/[^\S\n]+/g, " ")
+      .trim()
+      .slice(0, 16000);
   return chunks.join(" ").replace(/\s+/g, " ").trim().slice(0, 16000);
 }
 
@@ -244,7 +250,7 @@ export async function extractHandwritingWithDocumentAI(
   }
 
   const resultsData = await resultsRes.json();
-  const text = extractTextFromDocAiResults(resultsData);
+  const text = extractTextFromDocAiResults(resultsData, page);
 
   return {
     text,

@@ -21,7 +21,15 @@ const provider = createServer(async (req, res) => {
   };
   const answer = {
     "/v1/chat/completions": {
-      choices: [{ message: { content: JSON.stringify(definition) } }],
+      choices: [
+        {
+          message: {
+            content: data.messages?.[0]?.content?.includes("reading tutor")
+              ? "The passage describes a book."
+              : JSON.stringify(definition),
+          },
+        },
+      ],
     },
     "/translate": { translated_text: "translated" },
     "/text-to-speech": {
@@ -130,6 +138,25 @@ try {
     (await call("translate", { text: "Example", target_lang: "hi" }))
       .translated_text,
     "translated",
+  );
+  const before = (await call("words")).words;
+  await call("explain", { passage: "" }, "", 400);
+  await call("explain", { passage: "x".repeat(1501) }, "", 400);
+  const guide = await call("explain", {
+    passage: "एक किताब",
+    language: "en",
+    question: "What is this?",
+  });
+  assert.equal(guide.answer, "The passage describes a book.");
+  assert.deepEqual((await call("words")).words, before);
+  assert.equal(
+    (
+      await call("ocr", {
+        image: "data:image/png;base64,iVBORw0KGgo=",
+        page: true,
+      })
+    ).text,
+    "एक\nदो",
   );
   const example = {
     mode: "example",

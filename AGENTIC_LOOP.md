@@ -6,6 +6,13 @@ Readers can type a word, select text or draw a sketch. They can choose one of te
 
 For drawings and page photos, `POST /api/ocr` calls `extractHandwritingWithDocumentAI()`. It uploads a PNG to Sarvam Document AI, polls the job and reads text blocks from the result. A recognized sketch starts a lookup. A page becomes editable text with tappable words. Local Tesseract recognition is available when the provider cannot read the image.
 
+## Ask about a page
+
+1. A photo opens as a local preview. The reader can drag a rectangle around a line or submit the whole page. The browser crops the image before recognition.
+2. Readers can correct the recognized text, highlight a phrase or select a line. The block quote shows what will be sent. Without a selection, the assistant uses the whole passage up to 1,500 characters.
+3. `POST /api/explain` sends the selected text, question and previous answer for follow-ups to Sarvam. The assistant replies in the chosen language. The route bypasses dictionary storage.
+4. With **Read aloud** enabled, the browser requests speech for the answer and displays playback controls. Readers can turn off automatic speech and listen later.
+
 ## Standard and contextual lookups
 
 1. For a standard search, `/api/lookup` normalizes the term and checks the shared dictionary. An exact miss triggers a paged scan for an unambiguous spelling variant. A hit increments the lookup count and returns `source: "db"`.
