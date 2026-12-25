@@ -47,7 +47,7 @@ export default function PrivacyPage() {
             When a word is looked up for the first time, the word, its
             detected language code, script form, transliteration, definition,
             examples, source (`sarvam-ai` or `community`), timestamp, and
-            aggregate `lookup_count` are saved in our database (Turso) so future
+            aggregate `lookup_count` are saved in our database so future
             readers receive instant cache-hit results. Do not submit sensitive
             or personal text into the dictionary search bar.
           </p>
@@ -58,10 +58,11 @@ export default function PrivacyPage() {
             3. Third-Party AI Processing (Sarvam AI)
           </h2>
           <p className="mt-2">
-            On a cache miss, your search query is sent to Sarvam AI APIs
-            (`sarvam-105b` for structured definitions, and optional future
-            integrations such as Mayura translation, Document AI OCR, and Bulbul
-            TTS) solely to generate the dictionary response.
+            New terms and sentence-specific searches go to Sarvam. Sentence-specific
+            definitions stay out of the shared dictionary. Translation sends the
+            meaning and example translations. Pronunciation sends the word.
+            Sketches and page images go to Sarvam for recognition, with a local
+            fallback. Pasted passages stay in your browser until you select a word.
           </p>
         </section>
 
@@ -70,7 +71,12 @@ export default function PrivacyPage() {
             4. Local Browser Storage
           </h2>
           <p className="mt-2">
-            We store your light/dark theme preference in `localStorage`
+            Saved words and book titles stay in this browser. Glossary links include
+            the displayed titles, words and meanings. Anyone with a link can read them.
+            Public notes, requests and answers are shared. Answers may appear in the
+            open dictionary API. A one-year reader cookie helps count votes and
+            identify your posts. Clearing it loses that association.
+            We store your light/dark theme preference in local storage
             (`readmor-theme`). If you unlock the moderator console (`/admin`),
             the moderator key is kept only in your browser&apos;s `sessionStorage`
             for the duration of the tab.

@@ -3,13 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { Eraser, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
 
+import { recognize } from "@/lib/recognize";
 interface DrawModalProps {
+  lang: string;
   open: boolean;
   onClose: () => void;
   onSubmitText: (text: string) => void;
 }
 
-export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
+export function DrawModal({
+  open,
+  onClose,
+  onSubmitText,
+  lang,
+}: DrawModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
@@ -136,23 +143,17 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
 
     try {
       const imageBase64 = canvas.toDataURL("image/png");
-      const res = await fetch("/api/ocr", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: imageBase64 }),
-      });
-      const data = await res.json();
-      if (data.text && String(data.text).trim()) {
-        onSubmitText(String(data.text).trim());
+      const text = await recognize(imageBase64, lang);
+      if (text) {
+        onSubmitText(text.slice(0, 120));
         onClose();
         return;
       }
       setOcrNotice(
-        data.message ||
-          "Drawing captured! Live Sarvam Document AI OCR will plug in here once configured."
+        "Try selecting a language and drawing the word more clearly.",
       );
     } catch {
-      setOcrNotice("Could not reach /api/ocr. Please try again.");
+      setOcrNotice("Recognition failed. Please try again.");
     } finally {
       setRecognizing(false);
     }
@@ -173,7 +174,8 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
               Draw a word
             </h2>
             <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-              Sketch characters in any Indian script using mouse, touch, or stylus.
+              Sketch characters in any Indian script using mouse, touch, or
+              stylus. Recognition sends the sketch to Sarvam.
             </p>
           </div>
           <button

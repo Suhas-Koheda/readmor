@@ -37,3 +37,15 @@ as $$
   set lookup_count = lookup_count + 1
   where id = word_id;
 $$;
+
+CREATE TABLE IF NOT EXISTS contributions (
+  id TEXT PRIMARY KEY,
+  topic TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  author TEXT NOT NULL,
+  content TEXT NOT NULL,
+  parent TEXT NOT NULL,
+  created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS contributions_topic ON contributions(topic,created);
+ALTER TABLE contributions ENABLE ROW LEVEL SECURITY;

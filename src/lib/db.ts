@@ -3,7 +3,8 @@ import fs from "fs";
 import path from "path";
 import { WordExample, WordRecord, normalizeTerm } from "./types";
 
-const LOCAL_DATA_DIR = path.join(process.cwd(), ".data");
+export const LOCAL_DATA_DIR =
+  process.env.READMOR_DATA_DIR || path.join(process.cwd(), ".data");
 const LOCAL_STORE_FILE = path.join(LOCAL_DATA_DIR, "readmor-words.json");
 
 const SEED_WORDS: WordRecord[] = [
@@ -43,7 +44,8 @@ const SEED_WORDS: WordRecord[] = [
       {
         sentence: "यह किताब इतिहास और कविता का सुंदर संगम है।",
         transliteration: "Yah kitāb itihās aur kavitā kā sundar saṅgam hai.",
-        translation: "This book is a beautiful confluence of history and poetry.",
+        translation:
+          "This book is a beautiful confluence of history and poetry.",
       },
     ],
     audio_url: null,
@@ -124,12 +126,18 @@ function readLocalWords(): WordRecord[] {
   try {
     if (!fs.existsSync(LOCAL_STORE_FILE)) {
       fs.mkdirSync(LOCAL_DATA_DIR, { recursive: true });
-      fs.writeFileSync(LOCAL_STORE_FILE, JSON.stringify(SEED_WORDS, null, 2), "utf8");
+      fs.writeFileSync(
+        LOCAL_STORE_FILE,
+        JSON.stringify(SEED_WORDS, null, 2),
+        "utf8",
+      );
       return [...SEED_WORDS];
     }
     const content = fs.readFileSync(LOCAL_STORE_FILE, "utf8");
     const parsed = JSON.parse(content);
-    return Array.isArray(parsed) ? parsed.map((r) => normalizeRow(r)) : [...SEED_WORDS];
+    return Array.isArray(parsed)
+      ? parsed.map((r) => normalizeRow(r))
+      : [...SEED_WORDS];
   } catch {
     return [...SEED_WORDS];
   }
@@ -142,7 +150,7 @@ function writeLocalWords(words: WordRecord[]): void {
 
 // ---------- Supabase REST helpers ----------
 
-function supabaseHeaders(): Record<string, string> {
+export function supabaseHeaders(): Record<string, string> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
   return {
     apikey: key,
@@ -156,7 +164,7 @@ function supabaseHeaders(): Record<string, string> {
 
 export async function findWordByNormalized(
   rawTerm: string,
-  languageCode?: string
+  languageCode?: string,
 ): Promise<WordRecord | null> {
   const normalized = normalizeTerm(rawTerm);
   if (!normalized) return null;
@@ -182,7 +190,9 @@ export async function findWordByNormalized(
   }
 
   if (backend === "turso") {
-    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const url = process.env
+      .TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://")
+      .replace(/\/$/, "");
     const sql = languageCode
       ? "SELECT * FROM words WHERE normalized_term = ? AND language_code = ? LIMIT 1"
       : "SELECT * FROM words WHERE normalized_term = ? LIMIT 1";
@@ -225,7 +235,9 @@ export async function findWordByNormalized(
   return match ?? null;
 }
 
-export async function incrementLookupCount(id: string): Promise<WordRecord | null> {
+export async function incrementLookupCount(
+  id: string,
+): Promise<WordRecord | null> {
   const backend = getActiveDbBackend();
 
   if (backend === "supabase") {
@@ -237,17 +249,22 @@ export async function incrementLookupCount(id: string): Promise<WordRecord | nul
       body: JSON.stringify({ word_id: id }),
     }).catch(() => {});
 
-    const res = await fetch(`${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}&limit=1`, {
-      headers: supabaseHeaders(),
-      cache: "no-store",
-    });
+    const res = await fetch(
+      `${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}&limit=1`,
+      {
+        headers: supabaseHeaders(),
+        cache: "no-store",
+      },
+    );
     if (!res.ok) return null;
     const rows = (await res.json()) as Record<string, unknown>[];
     return rows[0] ? normalizeRow(rows[0]) : null;
   }
 
   if (backend === "turso") {
-    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const url = process.env
+      .TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://")
+      .replace(/\/$/, "");
     const res = await fetch(`${url}/v2/pipeline`, {
       method: "POST",
       headers: {
@@ -288,7 +305,7 @@ export async function incrementLookupCount(id: string): Promise<WordRecord | nul
 }
 
 export async function insertWord(
-  input: Omit<WordRecord, "id" | "lookup_count" | "created_at">
+  input: Omit<WordRecord, "id" | "lookup_count" | "created_at">,
 ): Promise<WordRecord> {
   const newWord: WordRecord = {
     ...input,
@@ -325,7 +342,9 @@ export async function insertWord(
   }
 
   if (backend === "turso") {
-    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const url = process.env
+      .TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://")
+      .replace(/\/$/, "");
     const res = await fetch(`${url}/v2/pipeline`, {
       method: "POST",
       headers: {
@@ -363,9 +382,11 @@ export async function insertWord(
         ],
       }),
     });
-    if (res.ok) return newWord;
+    if (res.ok && (await res.json()).results?.[0]?.type === "ok")
+      return newWord;
   }
 
+  if (backend !== "local") throw new Error("Could not save word");
   const words = readLocalWords();
   words.unshift(newWord);
   writeLocalWords(words);
@@ -383,7 +404,7 @@ export async function listRecentWords(limit = 12): Promise<WordRecord[]> {
       {
         headers: supabaseHeaders(),
         cache: "no-store",
-      }
+      },
     );
     if (res.ok) {
       const rows = (await res.json()) as Record<string, unknown>[];
@@ -392,7 +413,9 @@ export async function listRecentWords(limit = 12): Promise<WordRecord[]> {
   }
 
   if (backend === "turso") {
-    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const url = process.env
+      .TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://")
+      .replace(/\/$/, "");
     const res = await fetch(`${url}/v2/pipeline`, {
       method: "POST",
       headers: {
@@ -430,7 +453,10 @@ export async function listRecentWords(limit = 12): Promise<WordRecord[]> {
 
   const words = readLocalWords();
   return words
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    )
     .slice(0, safeLimit);
 }
 
@@ -439,15 +465,20 @@ export async function deleteWordById(id: string): Promise<boolean> {
 
   if (backend === "supabase") {
     const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
-    const res = await fetch(`${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers: supabaseHeaders(),
-    });
+    const res = await fetch(
+      `${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        headers: supabaseHeaders(),
+      },
+    );
     return res.ok;
   }
 
   if (backend === "turso") {
-    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const url = process.env
+      .TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://")
+      .replace(/\/$/, "");
     const res = await fetch(`${url}/v2/pipeline`, {
       method: "POST",
       headers: {
@@ -479,22 +510,27 @@ export async function deleteWordById(id: string): Promise<boolean> {
 
 export async function updateWordSource(
   id: string,
-  source: "community" | "sarvam-ai"
+  source: "community" | "sarvam-ai",
 ): Promise<boolean> {
   const backend = getActiveDbBackend();
 
   if (backend === "supabase") {
     const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
-    const res = await fetch(`${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: supabaseHeaders(),
-      body: JSON.stringify({ source }),
-    });
+    const res = await fetch(
+      `${base}/rest/v1/words?id=eq.${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: supabaseHeaders(),
+        body: JSON.stringify({ source }),
+      },
+    );
     return res.ok;
   }
 
   if (backend === "turso") {
-    const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+    const url = process.env
+      .TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://")
+      .replace(/\/$/, "");
     const res = await fetch(`${url}/v2/pipeline`, {
       method: "POST",
       headers: {
@@ -526,4 +562,109 @@ export async function updateWordSource(
   words[idx] = { ...words[idx], source };
   writeLocalWords(words);
   return true;
+}
+
+function spelling(value: string) {
+  const normalized = normalizeTerm(value);
+  if (!/^[\p{Script=Latin} -]+$/u.test(normalized)) return normalized;
+  return normalized
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[- ]/g, "")
+    .replace(/aa/g, "a")
+    .replace(/ee/g, "i")
+    .replace(/oo/g, "u");
+}
+
+// Search the dictionary by native script and Romanized variants. Never
+// pick a winner if different entries collapse to the same spelling.
+export async function findSpelling(
+  term: string,
+  lang?: string,
+): Promise<WordRecord | null> {
+  const key = spelling(term);
+  if (!key) return null;
+  const backend = getActiveDbBackend();
+  const matches: WordRecord[] = [];
+  const size = 500;
+  for (let offset = 0; ; offset += size) {
+    let rows: WordRecord[];
+    if (backend === "local")
+      rows = readLocalWords().slice(offset, offset + size);
+    else if (backend === "supabase") {
+      const query = new URLSearchParams({
+        select:
+          "id,term,script_text,transliteration,normalized_term,language_code",
+        limit: String(size),
+        offset: String(offset),
+        order: "id",
+      });
+      if (lang) query.set("language_code", "eq." + lang);
+      const res = await fetch(
+        process.env.SUPABASE_URL!.replace(/\/$/, "") +
+          "/rest/v1/words?" +
+          query,
+        { headers: supabaseHeaders(), cache: "no-store" },
+      );
+      if (!res.ok) throw Error("Spelling search unavailable");
+      rows = (await res.json()).map(normalizeRow);
+    } else {
+      const sql =
+        "SELECT id,term,script_text,transliteration,normalized_term,language_code FROM words " +
+        (lang ? "WHERE language_code=? " : "") +
+        "ORDER BY id LIMIT 500 OFFSET " +
+        offset;
+      const args = lang ? [{ type: "text", value: lang }] : [];
+      const result = await tursoQuery(sql, args);
+      rows = result.map(normalizeRow);
+    }
+    for (const row of rows) {
+      if (lang && lang !== row.language_code) continue;
+      if (
+        [row.script_text, row.transliteration, row.term].some(
+          (v) => spelling(v) === key,
+        )
+      ) {
+        matches.push(row);
+        if (matches.length > 1) return null;
+      }
+    }
+    if (rows.length < size) break;
+  }
+  const found = matches[0];
+  return found
+    ? findWordByNormalized(found.normalized_term, found.language_code)
+    : null;
+}
+
+export async function tursoQuery(
+  sql: string,
+  args: { type: string; value: string }[],
+) {
+  const response = await fetch(
+    process.env
+      .TURSO_DATABASE_URL!.replace(/^libsql:/, "https:")
+      .replace(/\/$/, "") + "/v2/pipeline",
+    {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        Authorization: "Bearer " + process.env.TURSO_AUTH_TOKEN,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [{ type: "execute", stmt: { sql, args } }, { type: "close" }],
+      }),
+    },
+  );
+  const result = (await response.json()).results?.[0]?.response?.result;
+  if (!result) throw Error("Database unavailable");
+  return result.rows.map((cells: { value: unknown }[]) =>
+    Object.fromEntries(
+      result.cols.map((col: { name: string }, i: number) => [
+        col.name,
+        cells[i].value,
+      ]),
+    ),
+  ) as Record<string, unknown>[];
 }

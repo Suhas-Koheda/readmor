@@ -2,15 +2,10 @@
 
 import { useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Loader2,
-  Shield,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, Shield, Trash2 } from "lucide-react";
 import { LANGUAGE_LABELS, WordRecord } from "@/lib/types";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Discussion } from "@/components/Discussion";
 
 export default function AdminPage() {
   const [adminKey, setAdminKey] = useState("");
@@ -36,7 +31,7 @@ export default function AdminPage() {
     const saved = sessionStorage.getItem("readmor-admin-key");
     if (saved) {
       setAdminKey(saved);
-      setUnlocked(true);
+      void verify(saved);
     }
     loadWords();
   }, []);
@@ -44,7 +39,23 @@ export default function AdminPage() {
   function handleUnlock(e: FormEvent) {
     e.preventDefault();
     if (!adminKey.trim()) return;
-    sessionStorage.setItem("readmor-admin-key", adminKey.trim());
+    void verify(adminKey.trim());
+  }
+
+  async function verify(key: string) {
+    try {
+      const response = await fetch("/api/admin/words", {
+        headers: { "x-admin-key": key },
+        cache: "no-store",
+      });
+      if (!response.ok) throw Error((await response.json()).error);
+    } catch (e) {
+      sessionStorage.removeItem("readmor-admin-key");
+      setError(e instanceof Error ? e.message : "Sign in failed");
+      return;
+    }
+    sessionStorage.setItem("readmor-admin-key", key);
+    setAdminKey(key);
     setUnlocked(true);
     setError(null);
   }
@@ -54,7 +65,8 @@ export default function AdminPage() {
     setError(null);
     setMessage(null);
     try {
-      const nextSource = word.source === "community" ? "sarvam-ai" : "community";
+      const nextSource =
+        word.source === "community" ? "sarvam-ai" : "community";
       const res = await fetch("/api/admin/words", {
         method: "PATCH",
         headers: {
@@ -69,12 +81,12 @@ export default function AdminPage() {
         return;
       }
       setWords((prev) =>
-        prev.map((w) => (w.id === word.id ? { ...w, source: nextSource } : w))
+        prev.map((w) => (w.id === word.id ? { ...w, source: nextSource } : w)),
       );
       setMessage(
         nextSource === "community"
           ? `Verified "${word.term}" as community meaning.`
-          : `Reverted "${word.term}" to sarvam-ai.`
+          : `Reverted "${word.term}" to sarvam-ai.`,
       );
     } finally {
       setBusyId(null);
@@ -87,10 +99,13 @@ export default function AdminPage() {
     setError(null);
     setMessage(null);
     try {
-      const res = await fetch(`/api/admin/words?id=${encodeURIComponent(word.id)}`, {
-        method: "DELETE",
-        headers: { "x-admin-key": adminKey.trim() },
-      });
+      const res = await fetch(
+        `/api/admin/words?id=${encodeURIComponent(word.id)}`,
+        {
+          method: "DELETE",
+          headers: { "x-admin-key": adminKey.trim() },
+        },
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Failed to delete word.");
@@ -130,6 +145,11 @@ export default function AdminPage() {
 
       {!unlocked ? (
         <form onSubmit={handleUnlock} className="card p-5 sm:p-6">
+          {error && (
+            <p role="alert" className="text-error">
+              {error}
+            </p>
+          )}
           <label className="block text-sm font-medium text-foreground">
             Moderator Password
           </label>
@@ -273,8 +293,8 @@ export default function AdminPage() {
                     >
                       <span>
                         [{new Date(word.created_at).toLocaleString()}]{" "}
-                        <strong className="text-foreground">{word.term}</strong> ({word.language_code}) ·{" "}
-                        {word.source}
+                        <strong className="text-foreground">{word.term}</strong>{" "}
+                        ({word.language_code}) · {word.source}
                       </span>
                       <span className="text-subtle">
                         {word.lookup_count} lookups
@@ -287,6 +307,7 @@ export default function AdminPage() {
           )}
         </div>
       )}
+      {unlocked && <Discussion topic="admin" adminKey={adminKey} />}
     </main>
   );
 }

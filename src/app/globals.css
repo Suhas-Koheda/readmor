@@ -178,3 +178,15 @@
     @apply rounded-xl border border-error/25 px-4 py-2.5 text-sm;
   }
 }
+
+@layer components {
+  .reader-panel {
+    @apply min-w-0 rounded-xl border border-border bg-surface px-4 py-3;
+  }
+  .reader-panel > summary {
+    @apply cursor-pointer font-medium hover:text-primary-muted;
+  }
+  .reader-panel[open] {
+    @apply col-span-full shadow-md;
+  }
+}

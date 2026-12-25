@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useRef, useState, FormEvent } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -16,9 +16,15 @@ import { LANGUAGE_LABELS, LookupResponse, WordRecord } from "@/lib/types";
 import { DrawModal } from "@/components/DrawModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
+import { Reader } from "@/components/Reader";
+import { Shelf, SaveWord } from "@/components/Shelf";
+import { Discussion } from "@/components/Discussion";
+
 const QUICK_PICKS = ["ప్రపంచం", "संगम", "கனவு"];
 
 export default function HomePage() {
+  const request = useRef(0);
+  const opened = useRef(false);
   const [query, setQuery] = useState("");
   const [selectedLang, setSelectedLang] = useState("");
   const [contextSentence, setContextSentence] = useState("");
@@ -28,11 +34,13 @@ export default function HomePage() {
   const [audioLoading, setAudioLoading] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [translateTarget, setTranslateTarget] = useState("hi");
-  const [translatedMeaning, setTranslatedMeaning] = useState<string | null>(null);
+  const [translatedMeaning, setTranslatedMeaning] = useState<string | null>(
+    null,
+  );
   const [translating, setTranslating] = useState(false);
 
   const [recentWords, setRecentWords] = useState<WordRecord[]>([]);
-  const [dbBackend, setDbBackend] = useState<string>("local");
+
   const [loadingRecent, setLoadingRecent] = useState(true);
   const [drawOpen, setDrawOpen] = useState(false);
 
@@ -42,7 +50,6 @@ export default function HomePage() {
       if (!res.ok) return;
       const data = await res.json();
       setRecentWords(Array.isArray(data.words) ? data.words : []);
-      if (data.backend) setDbBackend(String(data.backend));
     } finally {
       setLoadingRecent(false);
     }
@@ -50,12 +57,22 @@ export default function HomePage() {
 
   useEffect(() => {
     fetchRecent();
+    const q = new URLSearchParams(location.search).get("q");
+    if (q && !opened.current) {
+      opened.current = true;
+      void runLookup(q.slice(0, 120), "", "");
+    }
   }, []);
 
   function openWordInstantly(word: WordRecord) {
     setError(null);
     setTranslatedMeaning(null);
     setAudioError(null);
+    request.current++;
+    setLoading(false);
+    setTranslating(false);
+    setContextSentence("");
+    setSelectedLang(word.language_code);
     setQuery(word.term);
     setResult({
       source: "db",
@@ -63,8 +80,8 @@ export default function HomePage() {
     });
     setRecentWords((prev) =>
       prev.map((w) =>
-        w.id === word.id ? { ...w, lookup_count: w.lookup_count + 1 } : w
-      )
+        w.id === word.id ? { ...w, lookup_count: w.lookup_count + 1 } : w,
+      ),
     );
     window.scrollTo({ top: 0, behavior: "smooth" });
     // Sync lookup count in background without blocking the UI
@@ -80,10 +97,17 @@ export default function HomePage() {
       .catch(() => {});
   }
 
-  async function runLookup(termToSearch: string, langOverride?: string) {
+  async function runLookup(
+    termToSearch: string,
+    langOverride?: string,
+    sentence = contextSentence,
+  ) {
     const cleaned = termToSearch.trim();
     if (!cleaned) return;
 
+    const id = ++request.current;
+    setResult(null);
+    setTranslating(false);
     setLoading(true);
     setError(null);
     setTranslatedMeaning(null);
@@ -99,20 +123,27 @@ export default function HomePage() {
         body: JSON.stringify({
           term: cleaned,
           ...(langToSend ? { language_code: langToSend } : {}),
-          ...(contextSentence.trim() ? { context_sentence: contextSentence.trim() } : {}),
+          ...(sentence.trim() ? { context_sentence: sentence.trim() } : {}),
         }),
       });
       const data = await res.json();
+      if (id !== request.current) return;
       if (!res.ok) {
         setError(data.error || "Something went wrong during lookup.");
         return;
       }
       setResult(data as LookupResponse);
+      requestAnimationFrame(() =>
+        document
+          .getElementById("definition")
+          ?.scrollIntoView({ block: "nearest" }),
+      );
       fetchRecent();
     } catch {
-      setError("Network error while looking up the word.");
+      if (id === request.current)
+        setError("Network error while looking up the word.");
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   }
 
@@ -136,13 +167,24 @@ export default function HomePage() {
       });
       const data = await res.json();
       if (!res.ok || !data.audio_url) {
-        setAudioError(data.error || "Pronunciation audio unavailable right now.");
-        return;
+        throw Error();
       }
       const audio = new Audio(data.audio_url);
       await audio.play();
     } catch {
-      setAudioError("Could not play pronunciation audio.");
+      if ("speechSynthesis" in window) {
+        const utterance = new SpeechSynthesisUtterance(
+          result.word.script_text || result.word.term,
+        );
+        utterance.lang =
+          (result.word.language_code === "od"
+            ? "or"
+            : result.word.language_code) + "-IN";
+        utterance.onerror = () =>
+          setAudioError("No compatible voice available.");
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utterance);
+      } else setAudioError("Could not play pronunciation audio.");
     } finally {
       setAudioLoading(false);
     }
@@ -150,29 +192,44 @@ export default function HomePage() {
 
   async function handleTranslate() {
     if (!result) return;
+    const id = request.current;
     setTranslating(true);
     setTranslatedMeaning(null);
     try {
-      const res = await fetch("/api/translate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: result.word.short_meaning,
-          source_lang: "en",
-          target_lang: translateTarget,
+      const lines = [
+        result.word.short_meaning,
+        ...result.word.examples_json
+          .map((ex) => ex.translation)
+          .filter(Boolean),
+      ];
+      const translations = await Promise.all(
+        lines.map(async (text) => {
+          const res = await fetch("/api/translate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              text,
+              source_lang: "en",
+              target_lang: translateTarget,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.translated_text) throw Error();
+          return data.translated_text;
         }),
-      });
-      const data = await res.json();
-      if (res.ok && data.translated_text) {
-        setTranslatedMeaning(String(data.translated_text));
-      } else {
-        setTranslatedMeaning(data.error || "Translation unavailable.");
-      }
+      );
+      if (id === request.current) setTranslatedMeaning(translations.join("\n"));
     } catch {
-      setTranslatedMeaning("Could not reach translation service.");
+      if (id === request.current)
+        setTranslatedMeaning("Translation unavailable. Try again later.");
     } finally {
-      setTranslating(false);
+      if (id === request.current) setTranslating(false);
     }
+  }
+  function openSelection(term: string, lang: string) {
+    setSelectedLang(lang);
+    setContextSentence("");
+    void runLookup(term, lang, "");
   }
 
   return (
@@ -188,9 +245,8 @@ export default function HomePage() {
             ReadMor
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            A crowdsourced Indian language reader dictionary. Search any word
-            you meet in a book — instant from community memory, powered by
-            Sarvam AI when it&apos;s new.
+            Look up words in ten Indian languages. Add a sentence to see what a
+            word means in your book.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
@@ -198,11 +254,22 @@ export default function HomePage() {
             <Map className="h-3 w-3" />
             Roadmap
           </Link>
-          <span className="badge-sm cursor-default">Store: {dbBackend}</span>
+
           <ThemeToggle />
         </div>
       </header>
 
+      <div className="grid gap-3 sm:grid-cols-3 mb-6">
+        <Shelf lookup={openSelection} />
+        <Reader
+          lang={selectedLang}
+          lookup={(term) => openSelection(term, selectedLang)}
+        />
+        <details className="reader-panel">
+          <summary>Ask readers</summary>
+          <Discussion topic="board" />
+        </details>
+      </div>
       {/* Search Bar */}
       <section aria-label="Dictionary search" className="mb-10">
         <form
@@ -213,6 +280,7 @@ export default function HomePage() {
             <Search className="h-5 w-5 shrink-0 text-subtle" />
             <input
               type="text"
+              maxLength={120}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Type a word in Telugu, Hindi, Tamil, Kannada..."
@@ -263,6 +331,7 @@ export default function HomePage() {
 
         <input
           type="text"
+          maxLength={300}
           value={contextSentence}
           onChange={(e) => setContextSentence(e.target.value)}
           placeholder="Optional: paste the sentence from your book for richer context..."
@@ -279,7 +348,7 @@ export default function HomePage() {
             <button
               key={word}
               type="button"
-              onClick={() => runLookup(word)}
+              onClick={() => openSelection(word, "")}
               className="inline-flex min-h-10 items-center rounded-lg border border-border bg-surface-low px-3 text-sm text-foreground transition hover:border-primary hover:text-primary-muted sm:min-h-0 sm:py-1"
             >
               {word}
@@ -296,18 +365,24 @@ export default function HomePage() {
 
       {/* Active Result Card */}
       {result && (
-        <section aria-label="Lookup result" className="card mb-12 p-4 sm:p-8">
+        <section
+          id="definition"
+          aria-label="Lookup result"
+          className="card mb-12 p-4 sm:p-8"
+        >
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               {result.source === "db" ? (
                 <span className="badge-db">
                   <Database className="h-3.5 w-3.5 shrink-0" />
-                  Cache hit · from community DB
+                  Shared dictionary
                 </span>
               ) : (
                 <span className="badge-ai">
                   <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                  Generated by Sarvam AI · saved to DB
+                  {result.source === "context"
+                    ? "Sentence meaning · private"
+                    : "Sarvam AI · added to dictionary"}
                 </span>
               )}
               <span className="rounded-lg border border-border bg-surface-low px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3 sm:text-xs">
@@ -315,10 +390,12 @@ export default function HomePage() {
                   result.word.language_code.toUpperCase()}
               </span>
             </div>
-            <span className="text-xs text-subtle">
-              Looked up {result.word.lookup_count}{" "}
-              {result.word.lookup_count === 1 ? "time" : "times"}
-            </span>
+            {result.source !== "context" && (
+              <span className="text-xs text-subtle">
+                Looked up {result.word.lookup_count}{" "}
+                {result.word.lookup_count === 1 ? "time" : "times"}
+              </span>
+            )}
           </div>
 
           {result.notice && (
@@ -365,7 +442,11 @@ export default function HomePage() {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <select
               value={translateTarget}
-              onChange={(e) => setTranslateTarget(e.target.value)}
+              disabled={translating}
+              onChange={(e) => {
+                setTranslateTarget(e.target.value);
+                setTranslatedMeaning(null);
+              }}
               aria-label="Translate meaning to language"
               className="field h-11 w-auto py-0 pl-3 pr-8 text-base sm:h-10 sm:text-sm"
             >
@@ -381,10 +462,12 @@ export default function HomePage() {
               onClick={handleTranslate}
               className="btn-secondary h-11 px-3.5 py-0 text-sm sm:h-10"
             >
-              {translating ? "Translating..." : "Translate meaning"}
+              {translating ? "Translating..." : "Translate meaning & examples"}
             </button>
             {translatedMeaning && (
-              <span className="text-sm text-foreground">{translatedMeaning}</span>
+              <span className="w-full whitespace-pre-line text-sm text-foreground">
+                {translatedMeaning}
+              </span>
             )}
           </div>
 
@@ -416,6 +499,10 @@ export default function HomePage() {
                 ))}
               </ul>
             </div>
+          )}
+          <SaveWord word={result.word} />
+          {result.source !== "context" && (
+            <Discussion key={result.word.id} topic={result.word.id} />
           )}
         </section>
       )}
@@ -481,6 +568,7 @@ export default function HomePage() {
       </section>
 
       <DrawModal
+        lang={selectedLang}
         open={drawOpen}
         onClose={() => setDrawOpen(false)}
         onSubmitText={(text) => runLookup(text)}

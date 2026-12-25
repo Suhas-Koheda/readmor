@@ -24,7 +24,7 @@ const STEPS = [
     icon: ShieldCheck,
     title: "Clean & protect the query",
     description:
-      "The query is normalized, trimmed, and sanitized before hitting the database or AI, keeping lookups reliable and safe from prompt injection.",
+      "The query is normalized, trimmed, and sanitized before hitting the database or AI, reducing accidental matches and limiting input length.",
     tag: "Guardrails",
   },
   {
@@ -48,7 +48,7 @@ const STEPS = [
     icon: BookOpen,
     title: "Save for every future reader",
     description:
-      "Every new AI explanation is saved back into the shared dictionary so the community builds a faster, richer Indian-language glossary with every book read.",
+      "Standard definitions join the dictionary. Add a sentence for a private, context-specific answer. Save words to a book on this device and share its glossary from Saved words.",
     tag: "Compounding Memory",
   },
   {
@@ -81,7 +81,7 @@ export default function HowItWorksPage() {
             How the Loop Works
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Every lookup checks shared reader memory first, falls back to Sarvam
+            A standard lookup checks shared reader memory first, falls back to Sarvam
             AI only when needed, and saves the answer so the next reader gets it
             instantly.
           </p>

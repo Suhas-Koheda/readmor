@@ -1,72 +1,53 @@
 # ReadMor
 
-**ReadMor** is a crowdsourced Indian language reader dictionary built for the **Sarvam AI Year-End Hackathon** (*Resolution 01 — Read More Books*).
+ReadMor is a shared dictionary and reading companion for Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. English is also available. The interface uses DM Sans, JetBrains Mono and script-specific Noto fonts.
 
-When you encounter an unfamiliar word in a Telugu, Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, or Punjabi book, ReadMor checks a shared community database first for an instant lookup. On a cache miss, it calls **Sarvam 105B** to generate a structured definition, transliteration, and literary example—then caches the result so every future reader gets it instantaneously.
+## Run locally
 
-- **Live Demo:** https://readmor.vercel.app
-- **Roadmap:** [ROADMAP.md](./ROADMAP.md)
-- **Agentic Loop:** [AGENTIC_LOOP.md](./AGENTIC_LOOP.md) (also visual at `/how-it-works`)
+Use Node.js 20 or 22 and npm. Run `npm ci` and `npm run dev`, then open [ReadMor](http://localhost:3000). The development and production build scripts copy the OCR worker, WebAssembly and language models into the ignored public/ocr directory. These assets must be served with the app.
 
-## Architecture (Current State)
+Copy .env.example to .env.local for provider access. Keep secrets on the server.
 
-- **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS with a warm-paper editorial UI (`src/app/page.tsx`).
-- **Handwriting Canvas (`src/components/DrawModal.tsx`):** Lightweight HTML5 `<canvas>` modal with mouse/touch/stylus support, undo, clear, and pen-size slider. Submits PNG data to `POST /api/ocr` (currently stubbed pending live Document AI wiring).
-- **Cache-First Lookup API (`GET`/`POST /api/lookup`):**
-  1. Normalizes the query (`normalizeTerm`).
-  2. Queries the `words` table first. On hit, increments `lookup_count` and returns `{ source: "db", word }`.
-  3. On miss, calls `lookupWithSarvam()` in `src/lib/sarvam.ts` (`sarvam-105b`), inserts the entry into `words`, and returns `{ source: "sarvam", word }`.
-- **Recent Words API (`GET /api/words`):** Returns recently discovered words and the active DB backend (`turso`, `supabase`, or `local`).
-- **Database Layer (`src/lib/db.ts`):**
-  - **Turso (SQLite/libSQL):** active via `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (`db/schema.sqlite.sql`).
-  - **Supabase (Postgres):** supported via `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (`db/schema.sql`).
-  - **Local fallback:** zero-config `.data/readmor-words.json` pre-seeded with 3 sample words.
+| Setting | Purpose |
+| --- | --- |
+| SARVAM_API_KEY | New definitions, sentence context, speech, translation and document recognition |
+| SARVAM_MODEL | Chat model, default sarvam-105b |
+| SARVAM_API_BASE_URL | Provider base URL, default https://api.sarvam.ai |
+| ADMIN_PASSWORD | Enables /admin and authenticated moderation requests |
+| SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY | Postgres storage. Apply db/schema.sql in Supabase |
+| TURSO_DATABASE_URL and TURSO_AUTH_TOKEN | libSQL storage. Run npm run db:setup to create missing tables and indexes |
+| READMOR_DATA_DIR | Optional directory for local JSON files, default .data |
 
-## Sarvam Products Used
+Storage priority is Supabase, Turso, then local files. The local backend seeds three entries and is intended for single-process development. Use a persistent database for hosting. Existing installations need the contributions schema before enabling the reader board. Without a provider key, cached words, community posts, shelf features and local OCR still work. No placeholder definitions are saved.
 
-| Product | Status in Repo | Where |
+## Reader workflows
+
+- Search a word or draw it. A standard lookup checks the normalized term, then unambiguous script and Romanized variants, then Sarvam. Variants fold Latin diacritics and common long vowels. Similar spellings can have different meanings. Choose a language to narrow matches.
+- Add a sentence to request its particular sense. Context requests bypass the shared cache and never publish the response. Saving a contextual definition to your shelf is optional.
+- Use the speaker button for Bulbul v3 audio. Browser speech is a fallback when installed. Translation uses the English gloss and each example’s English translation.
+- Open **Read a page** to paste a passage or select a page photo. Select the script above for local recognition. Images under the upload limit go to Sarvam Document AI first. The local Tesseract fallback defaults to English and is best for print. Only tapped words from pasted passages are looked up.
+- To look up selections from browser articles, PDFs and e-book viewers, download the extension under **Read a page**. Extract the ZIP, load the folder as an unpacked extension, and click the extension once on the ReadMor site you trust. Use the context menu on selected text. Viewer support varies. The extension uses no persistent access to page content.
+- Save words with an optional book title. Filter **Saved words** before sharing. Links contain a snapshot in the URL fragment. Anyone who receives the link can see those entries. Export a two-column UTF-8 TSV for flashcards, with the word on the front and meaning on the back.
+- Post public notes on standard definitions or request a definition in **Ask readers**. Helpful votes are counted once per anonymous browser cookie per target. Three distinct helpful votes on a reply earn a contributor badge on that reply. This is a community signal, not proof of identity. The moderator can review entries and remove public contributions at /admin.
+
+## API
+
+| Route | Method | Behavior |
 | --- | --- | --- |
-| **Sarvam 105B** (`sarvam-105b`) | **Live** | `lookupWithSarvam()` in `src/lib/sarvam.ts` called by `/api/lookup` |
-| **Mayura** (`mayura:v1`) | **Helper implemented** (no API route/UI yet) | `translateWithMayura()` in `src/lib/sarvam.ts` |
-| **Document AI** | **Stubbed** | `extractHandwritingWithDocumentAI()` in `src/lib/sarvam.ts` called by `/api/ocr` |
-| **Bulbul (TTS)** | **Stubbed** (UI button disabled) | `synthesizeWithBulbul()` in `src/lib/sarvam.ts` |
+| /api/lookup?q=संगम&lang=hi | GET or POST | POST accepts term, language_code and optional context_sentence. Sources are db, sarvam and context |
+| /api/words?limit=12 | GET | Recent entries, up to 50 |
+| /api/ocr | POST | PNG data URL in image, optional language_code and page boolean |
+| /api/translate | POST | text, source_lang and target_lang |
+| /api/tts | POST | text and language_code |
+| /api/community?topic=board | GET or POST | Board or word ID. GET issues a reader cookie. POST accepts kind, content, lang and parent as applicable |
+| /api/dictionary?q=संगम&lang=hi | GET | Public CORS JSON with community words and reader answers. Omit q for recent results. No AI requests or counter changes |
+| /api/admin/words | GET, PATCH or DELETE | Requires x-admin-key. Verify credentials, change source or delete by id |
+| /api/community?topic=admin | GET or DELETE | Requires x-admin-key. List or remove posts by id |
 
-## Roadmap Summary
+Public dictionary answers are user-submitted. The API omits private shelves, reader identifiers, book sentences and individual votes. Discussions currently use the latest 1,000 records per topic, including votes. Rate limits are in memory per server instance. On larger deployments use shared rate limiting and replace the paged spelling scan with an indexed alias table.
 
-- **Phase 1 — Hackathon MVP (Dec 25–30, 2026):** Live cache-first lookup & Turso/Vercel deploy (done), handwriting OCR + Mayura UI + Bulbul TTS (Day 2), book-sentence context & register tags (Day 3), zero-login community upvotes/notes (Day 4), QA & demo video (Day 5).
-- **Phase 2 — Reader Retention (v1.1):** Per-book mini-glossaries, fuzzy/alias merging, unsolved word queue, saved words shelf with CSV/Anki export, sepia/dark mode.
-- **Phase 3 — Scale & Ecosystem (v2.0):** Browser extension/share-sheet, book-page photo tap-to-lookup, moderation/reputation, public read-only Dictionary API.
+## Verification
 
-See the full checklist in [ROADMAP.md](./ROADMAP.md).
+Run `npm run build`, then `npm test` and `npm run lint`. The test starts a temporary production server with a local provider fixture and isolated files. It exercises ten language inputs, caching, context isolation, spelling, audio, translation, OCR polling, notes, voting, the public API and moderation. The lint script runs TypeScript checks. Run `npm start` to serve the build.
 
-## Local Setup
-
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Configure environment variables:**
-   ```bash
-   cp .env.example .env.local
-   ```
-   Fill in `.env.local`:
-   - `SARVAM_API_KEY` — required for live `sarvam-105b` lookups (without it, a clearly labeled placeholder entry is cached locally).
-   - `SARVAM_MODEL` — defaults to `sarvam-105b`.
-   - `SARVAM_API_BASE_URL` — defaults to `https://api.sarvam.ai`.
-   - Optional **Turso:** `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (apply `db/schema.sqlite.sql`).
-   - Optional **Supabase:** `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (apply `db/schema.sql`).
-
-3. **Start the dev server:**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000).
-
-## API Endpoints
-
-| Route | Method | Status | Description |
-| --- | --- | --- | --- |
-| `/api/lookup?q=<word>` | `GET` / `POST` | Live | Cache-first lookup. Returns `{ source: "db" \| "sarvam", word }`. |
-| `/api/words?limit=12` | `GET` | Live | Returns recent saved words and active DB backend name. |
-| `/api/ocr` | `POST` | Stub | Accepts canvas PNG data and calls `extractHandwritingWithDocumentAI()`. |
+See [the roadmap](ROADMAP.md) for scope. The extension source is in extension/. Regenerate its archive with `python3 -m zipfile -c public/readmor-extension.zip extension/*`.

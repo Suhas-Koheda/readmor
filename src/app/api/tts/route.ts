@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const res = await synthesizeWithBulbul(text, lang);
     return NextResponse.json(res);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Audio synthesis failed";
+    const message = "Service unavailable. Please try again later.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

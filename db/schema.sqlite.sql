@@ -24,3 +24,14 @@ CREATE INDEX IF NOT EXISTS idx_words_language_normalized
 
 CREATE INDEX IF NOT EXISTS idx_words_created_at_desc
   ON words (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS contributions (
+  id TEXT PRIMARY KEY,
+  topic TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  author TEXT NOT NULL,
+  content TEXT NOT NULL,
+  parent TEXT NOT NULL,
+  created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS contributions_topic ON contributions(topic,created);

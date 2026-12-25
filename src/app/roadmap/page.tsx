@@ -21,7 +21,7 @@ const PHASES: Phase[] = [
     subtitle: "Making it effortless to look up unfamiliar words while reading Indian books",
     groups: [
       {
-        heading: "Already Live",
+        heading: "Dictionary basics",
         items: [
           { done: true, text: "Clean, book-like dictionary interface with dark reading mode." },
           { done: true, text: "Instant answers from shared reader memory when a word has been searched before." },
@@ -31,14 +31,14 @@ const PHASES: Phase[] = [
         ],
       },
       {
-        heading: "Coming Next (Days 2–5)",
+        heading: "Reading tools",
         items: [
-          { done: false, text: "Turn sketched words on the drawing pad into searchable text automatically." },
-          { done: false, text: "Listen to natural pronunciation audio for every word." },
-          { done: false, text: "Translate meanings and examples into your preferred Indian language." },
-          { done: false, text: "Paste the sentence from your book so the meaning matches the story." },
-          { done: false, text: "Let readers upvote helpful meanings and add their own notes with no sign-up." },
-          { done: false, text: "Test across all 10 major Indian languages and record a short demo video." },
+          { done: true, text: "Turn sketched words on the drawing pad into searchable text automatically." },
+          { done: true, text: "Listen to natural pronunciation audio for every word." },
+          { done: true, text: "Translate meanings and examples into your preferred Indian language." },
+          { done: true, text: "Paste the sentence from your book so the meaning matches the story." },
+          { done: true, text: "Let readers upvote helpful meanings and add their own notes with no sign-up." },
+          { done: true, text: "Dictionary checks in ten Indian languages and a short demo." },
         ],
       },
     ],
@@ -49,12 +49,12 @@ const PHASES: Phase[] = [
     subtitle: "Helping readers remember new words and read together",
     groups: [
       {
-        heading: "Planned",
+        heading: "Books and practice",
         items: [
-          { done: false, text: "Save words by book title and share mini word lists with friends or book clubs." },
-          { done: false, text: "Automatically connect different spellings of the same word." },
-          { done: false, text: "A space where bilingual readers can help define tricky or rare words." },
-          { done: false, text: "A personal 'Saved Words' shelf with flashcard export for practice." },
+          { done: true, text: "Save words by book title and share mini word lists with friends or book clubs." },
+          { done: true, text: "Match unambiguous native script and transliteration variants." },
+          { done: true, text: "A space where bilingual readers can help define tricky or rare words." },
+          { done: true, text: "A personal 'Saved Words' shelf with flashcard export for practice." },
         ],
       },
     ],
@@ -65,12 +65,12 @@ const PHASES: Phase[] = [
     subtitle: "Bringing ReadMor beyond a single website",
     groups: [
       {
-        heading: "Future Vision",
+        heading: "Reading beyond the dictionary",
         items: [
-          { done: false, text: "Quick look-up while reading e-books, PDFs, or online articles." },
-          { done: false, text: "Snap a photo of a book page and tap any unfamiliar word." },
-          { done: false, text: "Trusted reader badges for helpful contributors." },
-          { done: false, text: "Open dictionary access so other reading apps can benefit from the community." },
+          { done: true, text: "Quick look-up while reading e-books, PDFs, or online articles." },
+          { done: true, text: "Snap a photo of a book page and tap any unfamiliar word." },
+          { done: true, text: "Trusted reader badges for helpful contributors." },
+          { done: true, text: "Open dictionary access so other reading apps can benefit from the community." },
         ],
       },
     ],
@@ -97,8 +97,7 @@ export default function RoadmapPage() {
             Roadmap
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            What readers can use today, what we&apos;re building next, and our
-            long-term vision for reading more books in Indian languages.
+            Explore ReadMor’s dictionary, book lists and community tools.
           </p>
         </div>
         <ThemeToggle />

@@ -8,6 +8,7 @@ export type SupportedLanguageCode =
   | "mr"
   | "gu"
   | "pa"
+  | "od"
   | "en";
 
 export interface WordExample {
@@ -33,7 +34,7 @@ export interface WordRecord {
 }
 
 export interface LookupResponse {
-  source: "db" | "sarvam";
+  source: "db" | "sarvam" | "context";
   word: WordRecord;
   notice?: string;
 }
@@ -48,11 +49,13 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   mr: "Marathi",
   gu: "Gujarati",
   pa: "Punjabi",
+  od: "Odia",
   en: "English",
 };
 
 export function normalizeTerm(input: string): string {
   return input
+    .normalize("NFC")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ")

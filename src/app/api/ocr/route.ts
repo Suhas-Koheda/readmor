@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   if (!checkRateLimit(`ocr:${ip}`, 10, 60_000)) {
     return NextResponse.json(
       { error: "Too many handwriting requests. Please wait a minute." },
-      { status: 429 }
+      { status: 429 },
     );
   }
 
@@ -19,17 +19,24 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const image = typeof body.image === "string" ? body.image : "";
     const lang = sanitizeLanguageCode(
-      typeof body.language_code === "string" ? body.language_code : undefined
+      typeof body.language_code === "string" ? body.language_code : undefined,
     );
 
-    if (!image) {
+    if (
+      image.length > 4000000 ||
+      !/^data:image\/png;base64,iVBORw0KGgo/.test(image)
+    ) {
       return NextResponse.json(
-        { error: "Missing canvas image data." },
-        { status: 400 }
+        { error: "Use a PNG image under 3 MB." },
+        { status: 400 },
       );
     }
 
-    const ocr = await extractHandwritingWithDocumentAI(image, lang);
+    const ocr = await extractHandwritingWithDocumentAI(
+      image,
+      lang,
+      body.page === true,
+    );
 
     if (ocr.stub) {
       return NextResponse.json({
@@ -43,11 +50,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ...ocr,
       ...(!ocr.text
-        ? { message: "No readable text detected. Try writing larger and clearer." }
+        ? {
+            message:
+              "No readable text detected. Try writing larger and clearer.",
+          }
         : {}),
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "OCR failed";
+    const message = "Service unavailable. Please try again later.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

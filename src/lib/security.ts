@@ -59,11 +59,12 @@ export const ALLOWED_LANG_CODES = new Set([
   "mr",
   "gu",
   "pa",
+  "od",
   "en",
 ]);
 
 export function sanitizeLanguageCode(raw?: string): string | undefined {
-  if (!raw) return undefined;
+  if (typeof raw !== "string" || !raw) return undefined;
   const code = raw.trim().toLowerCase();
   return ALLOWED_LANG_CODES.has(code) ? code : undefined;
 }

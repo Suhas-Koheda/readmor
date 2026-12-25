@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "ReadMor selection lookup",
+  "version": "1.0.0",
+  "permissions": ["contextMenus", "storage", "activeTab"],
+  "action": { "default_title": "Use this ReadMor site for lookups" },
+  "background": { "service_worker": "worker.js" }
+}
