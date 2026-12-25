@@ -1,17 +1,22 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { LANGUAGE_LABELS } from "@/lib/types";
 import { PagePhoto } from "./PagePhoto";
 import { PassageGuide } from "./PassageGuide";
 export function Reader({
+  active,
+  onLanguage,
   lang,
   lookup,
 }: {
+  active: boolean;
+  onLanguage: (lang: string) => void;
   lang: string;
   lookup: (term: string) => void;
 }) {
   const [text, setText] = useState("");
   const [selection, setSelection] = useState("");
-  const [open, setOpen] = useState(false);
+
   const editor = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const field = editor.current;
@@ -41,15 +46,27 @@ export function Reader({
     setSelection("");
   }
   return (
-    <details
-      className="reader-panel"
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
-      <summary>Read a page</summary>
+    <section className="reader-panel">
+      <h1>Read a page</h1>
       <p className="my-3 text-sm text-muted-foreground">
         Choose a photo or paste a passage. Highlight text in the box or pick a
         line to hear an explanation.
       </p>
+      <label className="flex items-center gap-2 text-sm">
+        Page language
+        <select
+          className="field w-auto"
+          value={lang}
+          onChange={(e) => onLanguage(e.target.value)}
+        >
+          <option value="">Auto-detect</option>
+          {Object.entries(LANGUAGE_LABELS).map(([code, label]) => (
+            <option key={code} value={code}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       <PagePhoto lang={lang} onRead={replaceText} />
       <textarea
         aria-label="Page text"
@@ -92,7 +109,9 @@ export function Reader({
               Clear text
             </button>
           </div>
-          {open && passage && <PassageGuide key={passage} passage={passage} />}
+          {active && passage && (
+            <PassageGuide key={passage} passage={passage} />
+          )}
           <h3 className="mt-4 text-sm font-medium">
             Tap a word for its dictionary entry
           </h3>
@@ -124,6 +143,6 @@ export function Reader({
         enabled. Click its toolbar icon on ReadMor once, then right-click
         selected text and choose Look up in ReadMor.
       </p>
-    </details>
+    </section>
   );
 }

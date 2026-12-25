@@ -704,3 +704,54 @@ export async function tursoQuery(
     ),
   ) as Record<string, unknown>[];
 }
+
+// Group first, then load all available languages, including ones outside
+// the recent window. Keep individual records for notes and moderation.
+export async function wordGroups(
+  limit: number,
+  term?: string,
+): Promise<WordRecord[][]> {
+  const terms = term
+    ? [normalizeTerm(term)]
+    : Array.from(
+        new Set((await listRecentWords(50)).map((w) => w.normalized_term)),
+      ).slice(0, Math.max(1, Math.min(limit, 50)));
+  if (!terms.length) return [];
+  const backend = getActiveDbBackend();
+  let rows: WordRecord[];
+  if (backend === "local") rows = readLocalWords();
+  else if (backend === "turso") {
+    const args = terms.map((value) => ({ type: "text", value }));
+    rows = (
+      await tursoQuery(
+        "SELECT * FROM words WHERE normalized_term IN (" +
+          terms.map(() => "?").join(",") +
+          ") ORDER BY created_at DESC",
+        args,
+      )
+    ).map(normalizeRow);
+  } else {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
+    const params = new URLSearchParams({
+      select: "*",
+      normalized_term:
+        "in.(" + terms.map((t) => JSON.stringify(t)).join(",") + ")",
+      order: "created_at.desc",
+    });
+    const res = await fetch(base + "/rest/v1/words?" + params, {
+      headers: supabaseHeaders(),
+      cache: "no-store",
+    });
+    if (!res.ok) throw Error("Dictionary unavailable");
+    rows = (await res.json()).map(normalizeRow);
+  }
+  const grouped = new Map(terms.map((t) => [t, new Map<string, WordRecord>()]));
+  for (const row of rows) {
+    const group = grouped.get(row.normalized_term);
+    if (group && !group.has(row.language_code))
+      group.set(row.language_code, row);
+  }
+  return Array.from(grouped.values(), (group) =>
+    Array.from(group.values()),
+  ).filter((group) => group.length);
+}

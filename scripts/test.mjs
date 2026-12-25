@@ -151,6 +151,19 @@ try {
       .translated_text,
     "translated",
   );
+  const marathi = await call("lookup", { term: "संगम", language_code: "mr" });
+  assert.equal(marathi.word.language_code, "mr");
+  const grouped = await call(
+    "words?grouped=1&term=" + encodeURIComponent("संगम"),
+  );
+  assert.equal(grouped.groups.length, 1);
+  assert.deepEqual(grouped.groups[0].map((w) => w.language_code).sort(), [
+    "hi",
+    "mr",
+  ]);
+  const recent = await call("words?grouped=1&limit=1");
+  assert.equal(recent.groups.length, 1);
+  assert.equal(recent.groups[0].length, 2);
   const before = (await call("words")).words;
   const revised = await call("lookup", {
     term: "संगम",

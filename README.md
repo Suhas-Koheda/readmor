@@ -37,6 +37,7 @@ Storage priority is Supabase, Turso, then local files. The local backend seeds t
 ## Reader workflows
 
 - Search a word or draw it. A standard lookup checks the normalized term, then unambiguous script and Romanized variants, then Sarvam. Variants fold Latin diacritics and common long vowels. Similar spellings can have different meanings. Choose a language to narrow matches.
+- Use **Meaning in** to switch languages on the same result. The dropdown separates saved dictionary meanings from new language lookups. The recent feed groups normalized spellings into one card. Saved words group by spelling within each book. Examples, discussions and pronunciation remain specific to the chosen language.
 - Choose **Yes, it fits** to finish without another write. Choose **Try another meaning** to add optional surrounding text or request another sense without it. The assistant checks Wiktionary, Wikipedia and optionally Google using the word alone. Available reference links appear below the result. These are supporting materials and may not establish the exact sense.
 - Review the proposed gloss. **Keep private** ends the session without publishing it. **Save this meaning** attaches only the short gloss to the existing entry as a reader submission. The original definition stays intact. Repeated submissions of the same normalized gloss are deduplicated.
 - Use the speaker button for Bulbul v3 audio. Use **Read sentence** for natural, happy or whispered examples with Sarvam’s latest TTS model. If unavailable, examples use the standard voice. Browser speech is a fallback when installed. Translation uses the English gloss and each example’s English translation.
@@ -50,7 +51,7 @@ Storage priority is Supabase, Turso, then local files. The local backend seeds t
 | Route | Method | Behavior |
 | --- | --- | --- |
 | /api/lookup?q=संगम&lang=hi | GET or POST | POST accepts term, language_code and optional context_sentence. Set refine to true to ask for a different sense without a sentence. Sources are db, sarvam and context |
-| /api/words?limit=12 | GET | Recent entries, up to 50 |
+| /api/words?limit=12 | GET | Recent entries, up to 50. Add grouped=1 for one group per normalized word or grouped=1&term=संगम for one word across languages |
 | /api/ocr | POST | PNG data URL in image, optional language_code and page boolean |
 | /api/translate | POST | text, source_lang and target_lang |
 | /api/tts | POST | text and language_code, optional example mode and tone |
