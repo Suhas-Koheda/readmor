@@ -338,6 +338,18 @@ export default function HomePage() {
         onClose={() => setDrawOpen(false)}
         onSubmitText={(text) => runLookup(text)}
       />
+
+      <footer className="mt-12 flex items-center justify-between border-t border-paper-200 pt-5 text-xs text-ink-500 dark:border-white/10 dark:text-paper-300">
+        <span>ReadMor · Sarvam AI Year-End Hackathon</span>
+        <div className="flex items-center gap-4">
+          <Link href="/roadmap" className="hover:text-accent-terracotta">
+            Roadmap
+          </Link>
+          <Link href="/privacy" className="hover:text-accent-terracotta">
+            Privacy
+          </Link>
+        </div>
+      </footer>
     </main>
   );
 }

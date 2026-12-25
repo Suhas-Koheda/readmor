@@ -171,7 +171,45 @@ export default function AdminPage() {
               Loading entries...
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-6">
+              {/* Summary Logs */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-paper-200 bg-white/85 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
+                  <p className="text-[11px] uppercase tracking-wider text-ink-500 dark:text-paper-300">
+                    Entries
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-ink-900 dark:text-paper-50">
+                    {words.length}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-paper-200 bg-white/85 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
+                  <p className="text-[11px] uppercase tracking-wider text-ink-500 dark:text-paper-300">
+                    Total Lookups
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-ink-900 dark:text-paper-50">
+                    {words.reduce((sum, w) => sum + (w.lookup_count || 0), 0)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-paper-200 bg-white/85 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
+                  <p className="text-[11px] uppercase tracking-wider text-ink-500 dark:text-paper-300">
+                    Community
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-accent-sage">
+                    {words.filter((w) => w.source === "community").length}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-paper-200 bg-white/85 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
+                  <p className="text-[11px] uppercase tracking-wider text-ink-500 dark:text-paper-300">
+                    Sarvam AI
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-semibold text-accent-ochre">
+                    {words.filter((w) => w.source === "sarvam-ai").length}
+                  </p>
+                </div>
+              </div>
+
+              {/* Entries */}
+              <div className="space-y-3">
               {words.map((word) => (
                 <div
                   key={word.id}
@@ -223,6 +261,31 @@ export default function AdminPage() {
                   </div>
                 </div>
               ))}
+              </div>
+
+              {/* Activity Log */}
+              <section className="rounded-2xl border border-paper-200 bg-white/85 p-5 dark:border-white/10 dark:bg-white/[0.04]">
+                <h2 className="font-serif text-lg font-semibold text-ink-900 dark:text-paper-50">
+                  Lookup &amp; Dictionary Logs
+                </h2>
+                <div className="mt-3 max-h-64 space-y-2 overflow-y-auto font-mono text-xs text-ink-700 dark:text-paper-200">
+                  {words.map((word) => (
+                    <div
+                      key={`log-${word.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-200/70 pb-1.5 last:border-0 dark:border-white/10"
+                    >
+                      <span>
+                        [{new Date(word.created_at).toLocaleString()}]{" "}
+                        <strong>{word.term}</strong> ({word.language_code}) ·{" "}
+                        {word.source}
+                      </span>
+                      <span className="text-ink-500 dark:text-paper-300">
+                        {word.lookup_count} lookups
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </div>
           )}
         </div>
