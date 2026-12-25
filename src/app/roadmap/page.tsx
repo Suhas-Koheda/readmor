@@ -17,83 +17,60 @@ interface Phase {
 const PHASES: Phase[] = [
   {
     badge: "Phase 1 · Dec 25–30, 2026",
-    title: "Hackathon MVP",
-    subtitle: "Sarvam AI Year-End Hackathon — Resolution 01: Read More Books",
+    title: "Hackathon Launch",
+    subtitle: "Making it effortless to look up unfamiliar words while reading Indian books",
     groups: [
       {
-        heading: "Day 1 — Foundation & Cache-First Lookup (Done)",
+        heading: "Already Live",
         items: [
-          { done: true, text: "Next.js 14 warm-paper editorial UI with search bar, quick picks, and recent feed." },
-          { done: true, text: "Turso (SQLite), Supabase (Postgres), and local JSON DB adapter with normalized index." },
-          { done: true, text: "Cache-first /api/lookup with lookup_count increment and live Sarvam 105B fallback." },
-          { done: true, text: "HTML5 handwriting canvas modal (mouse/touch/stylus, undo, clear, pen size) + /api/ocr stub." },
-          { done: true, text: "Mayura translate helper (mayura:v1) implemented in src/lib/sarvam.ts." },
-          { done: true, text: "Live production deploy on Vercel backed by Turso." },
+          { done: true, text: "Clean, book-like dictionary interface with dark reading mode." },
+          { done: true, text: "Instant answers from shared reader memory when a word has been searched before." },
+          { done: true, text: "Smart AI explanations with meanings, pronunciations in English letters, and example sentences for new words." },
+          { done: true, text: "Handwriting drawing pad so you can sketch characters you don't know how to type." },
+          { done: true, text: "Recently discovered words feed and a moderator page to keep or remove entries." },
         ],
       },
       {
-        heading: "Day 2 — Handwriting OCR & Multi-Product Sarvam Pipeline",
+        heading: "Coming Next (Days 2–5)",
         items: [
-          { done: false, text: "Wire live Sarvam Document AI into /api/ocr with baseline guide & edit-before-lookup." },
-          { done: false, text: "Expose Mayura via /api/translate and a target-language picker on result cards." },
-          { done: false, text: "Wire Bulbul TTS via /api/tts and enable the pronunciation speaker button." },
-          { done: false, text: "Optional: Saaras voice input and Prism confidence gating on OCR results." },
-        ],
-      },
-      {
-        heading: "Day 3 — Reading Context & Language Depth",
-        items: [
-          { done: false, text: "Optional book-sentence context input so Sarvam 105B explains words in context." },
-          { done: false, text: "Dialect / literary register tags (classical, colloquial, poetic, regional)." },
-          { done: false, text: "End-to-end verification across all 10 supported Indian languages." },
-        ],
-      },
-      {
-        heading: "Day 4 — Community Contributions (Zero Login)",
-        items: [
-          { done: false, text: "Upvotes / 'Verify meaning' action on saved word cards." },
-          { done: false, text: "Alternative community notes and optional anonymous contributor handle." },
-          { done: false, text: "'Most looked up' feed alongside 'Recently discovered by readers'." },
-        ],
-      },
-      {
-        heading: "Day 5 — Polish, QA & Submission",
-        items: [
-          { done: false, text: "Mobile UX & accessibility polish across search, cards, and Draw canvas." },
-          { done: false, text: "45–60s demo video and final README submission checklist." },
+          { done: false, text: "Turn sketched words on the drawing pad into searchable text automatically." },
+          { done: false, text: "Listen to natural pronunciation audio for every word." },
+          { done: false, text: "Translate meanings and examples into your preferred Indian language." },
+          { done: false, text: "Paste the sentence from your book so the meaning matches the story." },
+          { done: false, text: "Let readers upvote helpful meanings and add their own notes with no sign-up." },
+          { done: false, text: "Test across all 10 major Indian languages and record a short demo video." },
         ],
       },
     ],
   },
   {
-    badge: "Phase 2 · Post-Hackathon v1.1",
-    title: "Reader Retention & Community Depth",
-    subtitle: "Helping readers remember words and build shared book glossaries",
+    badge: "Phase 2 · v1.1",
+    title: "Better Reading Habits",
+    subtitle: "Helping readers remember new words and read together",
     groups: [
       {
         heading: "Planned",
         items: [
-          { done: false, text: "Per-book shareable mini-glossaries (tag words by book title)." },
-          { done: false, text: "Duplicate merging & alias linking across native script and Romanized spellings." },
-          { done: false, text: "Unsolved word queue where bilingual readers can directly define tricky words." },
-          { done: false, text: "Personal 'Saved Words' shelf with CSV / Anki flashcard export." },
-          { done: true, text: "Warm paper / dark reading mode toggle." },
+          { done: false, text: "Save words by book title and share mini word lists with friends or book clubs." },
+          { done: false, text: "Automatically connect different spellings of the same word." },
+          { done: false, text: "A space where bilingual readers can help define tricky or rare words." },
+          { done: false, text: "A personal 'Saved Words' shelf with flashcard export for practice." },
         ],
       },
     ],
   },
   {
     badge: "Phase 3 · v2.0",
-    title: "Scale & Ecosystem",
-    subtitle: "Bringing ReadMor wherever Indic reading happens",
+    title: "Everywhere You Read",
+    subtitle: "Bringing ReadMor beyond a single website",
     groups: [
       {
-        heading: "Vision",
+        heading: "Future Vision",
         items: [
-          { done: false, text: "Browser extension & mobile share-sheet for one-tap lookup." },
-          { done: false, text: "Book-page photo tap-to-lookup mode." },
-          { done: false, text: "Community moderation & verified contributor reputation." },
-          { done: false, text: "Public read-only Dictionary API for other Indic reading apps." },
+          { done: false, text: "Quick look-up while reading e-books, PDFs, or online articles." },
+          { done: false, text: "Snap a photo of a book page and tap any unfamiliar word." },
+          { done: false, text: "Trusted reader badges for helpful contributors." },
+          { done: false, text: "Open dictionary access so other reading apps can benefit from the community." },
         ],
       },
     ],
@@ -120,8 +97,8 @@ export default function RoadmapPage() {
             Roadmap
           </h1>
           <p className="mt-2 max-w-xl text-sm text-ink-500 dark:text-paper-300">
-            What&apos;s live today, what&apos;s shipping next for the Sarvam AI
-            Year-End Hackathon, and where ReadMor goes after.
+            What readers can use today, what we&apos;re building next, and our
+            long-term vision for reading more books in Indian languages.
           </p>
         </div>
         <ThemeToggle />
