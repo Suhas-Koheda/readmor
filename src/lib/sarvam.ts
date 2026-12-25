@@ -123,18 +123,133 @@ Return ONLY valid JSON with these exact keys:
 // ============================================================================
 
 /**
- * Day 2 Stub: Sarvam Document AI OCR for handwriting canvas image data.
- * Endpoint placeholder: `${SARVAM_API_BASE}/document-ai/extract`
+ * Sarvam Document AI (Parse API) for handwriting canvas OCR.
+ * 1. POST /doc-ai/v1/job/parse (multipart/form-data)
+ * 2. Poll GET /doc-ai/v1/job/{job_id}/status
+ * 3. Fetch GET /doc-ai/v1/job/{job_id}/results
  */
-export async function extractHandwritingWithDocumentAI(_imageBase64: string): Promise<{
+function extractTextFromDocAiResults(payload: unknown): string {
+  if (!payload || typeof payload !== "object") return "";
+  const obj = payload as Record<string, unknown>;
+  const chunks: string[] = [];
+
+  const collect = (node: unknown) => {
+    if (!node) return;
+    if (typeof node === "string") {
+      const cleaned = node.trim();
+      if (cleaned) chunks.push(cleaned);
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach(collect);
+      return;
+    }
+    if (typeof node === "object") {
+      const rec = node as Record<string, unknown>;
+      if (typeof rec.text === "string" && rec.text.trim()) {
+        chunks.push(rec.text.trim());
+        return;
+      }
+      if (typeof rec.content === "string" && rec.content.trim()) {
+        chunks.push(rec.content.trim());
+        return;
+      }
+      if (rec.blocks) collect(rec.blocks);
+      if (rec.pages) collect(rec.pages);
+      if (rec.results) collect(rec.results);
+      if (rec.data) collect(rec.data);
+    }
+  };
+
+  collect(obj);
+  return chunks.join(" ").replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+export async function extractHandwritingWithDocumentAI(
+  imageBase64: string,
+  languageCode?: string
+): Promise<{
   text: string;
   confidence: number;
-  stub: true;
+  stub: boolean;
 }> {
+  const apiKey = process.env.SARVAM_API_KEY?.trim();
+  if (!apiKey) {
+    return { text: "", confidence: 0, stub: true };
+  }
+
+  const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+  const buffer = Buffer.from(base64Data, "base64");
+  const bcp47 = BULBUL_LANG_MAP[languageCode || "en"] || "en-IN";
+
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob([buffer], { type: "image/png" }),
+    "handwriting.png"
+  );
+  form.append("language", bcp47);
+  form.append("output_format", "json");
+  form.append("content_type", "handwritten");
+
+  const submitRes = await fetch(`${SARVAM_API_BASE}/doc-ai/v1/job/parse`, {
+    method: "POST",
+    headers: {
+      "api-subscription-key": apiKey,
+    },
+    body: form,
+  });
+
+  if (!submitRes.ok) {
+    const errText = await submitRes.text().catch(() => "Unknown error");
+    throw new Error(`Sarvam Document AI submit error (${submitRes.status}): ${errText}`);
+  }
+
+  const submitData = await submitRes.json();
+  const jobId: string | undefined = submitData?.job_id;
+  if (!jobId) {
+    throw new Error("Sarvam Document AI did not return a job_id.");
+  }
+
+  // Poll up to ~20s for a single small canvas image
+  let status = String(submitData?.status || "pending");
+  for (let i = 0; i < 15; i++) {
+    if (status === "completed" || status === "partially_completed") break;
+    if (status === "failed" || status === "rejected") {
+      throw new Error(`Sarvam Document AI job ${status}.`);
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+    const statusRes = await fetch(
+      `${SARVAM_API_BASE}/doc-ai/v1/job/${encodeURIComponent(jobId)}/status`,
+      { headers: { "api-subscription-key": apiKey } }
+    );
+    if (statusRes.ok) {
+      const sData = await statusRes.json();
+      status = String(sData?.status || status);
+    }
+  }
+
+  if (status !== "completed" && status !== "partially_completed") {
+    throw new Error(`Sarvam Document AI timed out (status: ${status}).`);
+  }
+
+  const resultsRes = await fetch(
+    `${SARVAM_API_BASE}/doc-ai/v1/job/${encodeURIComponent(jobId)}/results`,
+    { headers: { "api-subscription-key": apiKey } }
+  );
+
+  if (!resultsRes.ok) {
+    const errText = await resultsRes.text().catch(() => "Unknown error");
+    throw new Error(`Sarvam Document AI results error (${resultsRes.status}): ${errText}`);
+  }
+
+  const resultsData = await resultsRes.json();
+  const text = extractTextFromDocAiResults(resultsData);
+
   return {
-    text: "",
-    confidence: 0,
-    stub: true,
+    text,
+    confidence: text ? 0.9 : 0,
+    stub: false,
   };
 }
 
