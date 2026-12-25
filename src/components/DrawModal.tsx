@@ -26,10 +26,10 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Warm paper background with subtle script baseline guide
-    ctx.fillStyle = "#FAF7F2";
+    // Light drawing pad with subtle script baseline guide
+    ctx.fillStyle = "#f5f5f5";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "#E8DFD1";
+    ctx.strokeStyle = "#dcdcdc";
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
@@ -72,7 +72,7 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
     if (!canvas || !ctx || !last) return;
 
     const pt = getPoint(e);
-    ctx.strokeStyle = "#1F1A17";
+    ctx.strokeStyle = "#1e1e1e";
     ctx.lineWidth = strokeWidth;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -100,7 +100,7 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    ctx.fillStyle = "#FAF7F2";
+    ctx.fillStyle = "#f5f5f5";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     setHistory([canvas.toDataURL("image/png")]);
     setHasInk(false);
@@ -160,32 +160,33 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+      style={{ backgroundColor: "var(--overlay)" }}
       role="dialog"
       aria-modal="true"
       aria-label="Handwriting canvas"
     >
-      <div className="w-full max-w-xl rounded-2xl border border-paper-200 bg-white p-5 shadow-xl sm:p-6">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface-container p-4 text-foreground shadow-2xl sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-serif text-xl font-semibold text-ink-900">
+            <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-foreground">
               Draw a word
             </h2>
-            <p className="text-xs text-ink-500">
+            <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
               Sketch characters in any Indian script using mouse, touch, or stylus.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-ink-500 transition hover:bg-paper-100 hover:text-ink-900"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-surface-high hover:text-foreground"
             aria-label="Close drawing canvas"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-paper-300 bg-paper-50">
+        <div className="overflow-hidden rounded-lg border border-border bg-[#f5f5f5]">
           <canvas
             ref={canvasRef}
             width={640}
@@ -194,7 +195,7 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="block h-56 w-full touch-none cursor-crosshair sm:h-64"
+            className="block h-48 w-full touch-none cursor-crosshair sm:h-64"
           />
         </div>
 
@@ -204,7 +205,7 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
             <button
               type="button"
               onClick={handleUndo}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-paper-200 bg-paper-50 px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-paper-100"
+              className="btn-secondary h-10 px-3 py-0 text-xs sm:h-9"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Undo
@@ -212,12 +213,12 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
             <button
               type="button"
               onClick={handleClear}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-paper-200 bg-paper-50 px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-paper-100"
+              className="btn-secondary h-10 px-3 py-0 text-xs sm:h-9"
             >
               <Eraser className="h-3.5 w-3.5" />
               Clear
             </button>
-            <label className="ml-1 flex items-center gap-1.5 text-xs text-ink-500">
+            <label className="ml-1 flex items-center gap-1.5 text-xs text-muted-foreground">
               Pen
               <input
                 type="range"
@@ -225,7 +226,8 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
                 max={14}
                 value={strokeWidth}
                 onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                className="w-16 accent-ink-900"
+                className="w-14 sm:w-16"
+                style={{ accentColor: "var(--primary)" }}
               />
             </label>
           </div>
@@ -234,7 +236,7 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
             type="button"
             disabled={!hasInk || recognizing}
             onClick={handleRecognize}
-            className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-4 py-2 text-xs font-medium text-paper-50 transition hover:bg-accent-terracotta disabled:opacity-50"
+            className="btn-primary h-10 px-4 py-0 text-xs sm:h-9"
           >
             {recognizing ? (
               <>
@@ -244,14 +246,14 @@ export function DrawModal({ open, onClose, onSubmitText }: DrawModalProps) {
             ) : (
               <>
                 <Sparkles className="h-3.5 w-3.5" />
-                Recognize & Look Up
+                Recognize &amp; Look Up
               </>
             )}
           </button>
         </div>
 
         {ocrNotice && (
-          <p className="mt-3 rounded-xl border border-accent-ochre/25 bg-accent-ochre/5 px-3.5 py-2 text-xs text-accent-ochre">
+          <p className="mt-3 rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2 text-xs text-gold">
             {ocrNotice}
           </p>
         )}

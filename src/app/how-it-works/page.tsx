@@ -64,23 +64,23 @@ const STEPS = [
 export default function HowItWorksPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
-      <header className="mb-10 flex items-start justify-between gap-4 border-b border-paper-200 pb-6 dark:border-white/10">
+      <header className="mb-10 flex items-start justify-between gap-4 border-b border-border pb-6">
         <div>
           <Link
             href="/"
-            className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 transition hover:text-accent-terracotta dark:text-paper-300"
+            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to dictionary
           </Link>
-          <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-accent-terracotta">
+          <div className="eyebrow mb-1">
             <Sparkles className="h-3.5 w-3.5" />
             <span>ReadMor</span>
           </div>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight text-ink-900 dark:text-paper-50">
+          <h1 className="font-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[44px] sm:tracking-[-0.035em]">
             How the Loop Works
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-ink-500 dark:text-paper-300">
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
             Every lookup checks shared reader memory first, falls back to Sarvam
             AI only when needed, and saves the answer so the next reader gets it
             instantly.
@@ -95,25 +95,23 @@ export default function HowItWorksPage() {
           return (
             <section
               key={step.number}
-              className="flex gap-4 rounded-2xl border border-paper-200 bg-white/85 p-5 shadow-sm transition hover:border-accent-terracotta/40 dark:border-white/10 dark:bg-white/[0.04] sm:p-6"
+              className="card flex gap-4 p-4 transition hover:border-primary/50 sm:p-6"
             >
               <div className="flex shrink-0 flex-col items-center gap-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-terracotta/10 text-accent-terracotta">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
                   <Icon className="h-5 w-5" />
                 </div>
-                <span className="font-mono text-[11px] font-medium text-ink-300 dark:text-paper-300/60">
+                <span className="font-mono text-[11px] font-medium text-subtle">
                   {step.number}
                 </span>
               </div>
 
               <div className="min-w-0">
-                <span className="inline-block rounded-full bg-paper-100 px-2.5 py-0.5 text-[11px] font-medium text-ink-500 dark:bg-white/10 dark:text-paper-200">
-                  {step.tag}
-                </span>
-                <h2 className="mt-2 font-serif text-xl font-semibold text-ink-900 dark:text-paper-50">
+                <span className="badge-sm">{step.tag}</span>
+                <h2 className="mt-2 font-heading text-xl font-medium leading-snug tracking-[-0.01em] text-foreground">
                   {step.title}
                 </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-700 dark:text-paper-200">
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                   {step.description}
                 </p>
               </div>

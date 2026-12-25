@@ -10,27 +10,69 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        paper: {
-          50: "#FAF7F2",
-          100: "#F4EFE6",
-          200: "#E8DFD1",
-          300: "#D7C9B4",
+        background: "var(--background)",
+        foreground: "var(--foreground)",
+        surface: {
+          DEFAULT: "var(--surface)",
+          low: "var(--surface-low)",
+          container: "var(--surface-container)",
+          high: "var(--surface-high)",
         },
-        ink: {
-          900: "#1F1A17",
-          700: "#4A413A",
-          500: "#756A61",
-          300: "#A3988E",
+        card: {
+          DEFAULT: "var(--card)",
+          foreground: "var(--card-foreground)",
         },
-        accent: {
-          terracotta: "#B5482E",
-          sage: "#3E6254",
-          ochre: "#9C6B28",
+        muted: {
+          DEFAULT: "var(--muted)",
+          foreground: "var(--muted-foreground)",
+        },
+        subtle: "var(--subtle-foreground)",
+        primary: {
+          DEFAULT: "var(--primary)",
+          light: "var(--primary-light)",
+          hover: "var(--primary-hover)",
+          foreground: "var(--primary-foreground)",
+        },
+        secondary: {
+          DEFAULT: "var(--secondary)",
+          foreground: "var(--secondary-foreground)",
+        },
+        variant: "var(--on-surface-variant)",
+        border: "var(--border)",
+        outline: "var(--outline)",
+        ring: "var(--ring)",
+        badge: {
+          DEFAULT: "var(--badge-bg)",
+          foreground: "var(--badge-fg)",
+        },
+        inverse: {
+          DEFAULT: "var(--inverse-surface)",
+          foreground: "var(--inverse-surface-foreground)",
+        },
+        gold: {
+          DEFAULT: "#f1a22b",
+          hover: "#df9321",
+        },
+        success: "#4caf50",
+        warning: "#ff9900",
+        destructive: {
+          DEFAULT: "#f44336",
+          foreground: "#ffffff",
         },
       },
+      borderRadius: {
+        none: "0px",
+        sm: "var(--radius-sm)",
+        DEFAULT: "var(--radius)",
+        md: "var(--radius-md)",
+        lg: "var(--radius-lg)",
+        xl: "var(--radius-xl)",
+        full: "var(--radius-full)",
+      },
       fontFamily: {
-        serif: ["Georgia", "Cambria", "Times New Roman", "serif"],
-        sans: ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        heading: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        mono: ["ui-monospace", "Cascadia Code", "Source Code Pro", "Menlo", "monospace"],
       },
     },
   },

@@ -2,19 +2,234 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─────────────────────────────────────────────────────────────
+   Unicorn Studio design system tokens
+   Dark-mode-first; light theme overrides live under html.light
+   ───────────────────────────────────────────────────────────── */
+:root,
+html.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --background: #0f0f0f;
+  --foreground: #ffffff;
+  --surface: #0f0f0f;
+  --surface-low: #181818;
+  --surface-container: #1a1a1a;
+  --surface-high: #252525;
+  --card: #1a1a1a;
+  --card-foreground: #ffffff;
+  --muted: #1a1a1a;
+  --muted-foreground: #aaaaaa;
+  --subtle-foreground: #7d7d7d;
+
+  /* Brand */
+  --primary: #8e6ce4;
+  --primary-light: #ab8ff1;
+  --primary-hover: #a98fe8;
+  --primary-foreground: #ffffff;
+  --secondary: #1e1e1e;
+  --secondary-foreground: #ffffff;
+  --on-surface-variant: #dfdfdf;
+
+  /* Borders & chrome */
+  --border: #333333;
+  --outline: #eaeaea;
+  --ring: #8e6ce4;
+
+  /* Badge */
+  --badge-bg: #eaeaea;
+  --badge-fg: #1e1e1e;
+
+  /* Inverse */
+  --inverse-surface: #f5f5f5;
+  --inverse-surface-foreground: #1e1e1e;
+
+  /* Buttons */
+  --btn-primary-bg: #ffffff;
+  --btn-primary-fg: #1e1e1e;
+  --btn-primary-hover-bg: #dfdfdf;
+  --btn-primary-hover-fg: #1e1e1e;
+  --btn-secondary-bg: #1a1a1a;
+  --btn-secondary-fg: #dfdfdf;
+  --btn-secondary-hover-bg: #333333;
+  --btn-secondary-hover-fg: #ffffff;
+
+  /* Radii */
+  --radius: 0.3rem;
+  --radius-sm: 0.2rem;
+  --radius-md: 0.3rem;
+  --radius-lg: 0.4rem;
+  --radius-xl: 1rem;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 0.5rem 2rem rgba(0, 0, 0, 0.12);
+  --shadow-xl: inset 0 0.1rem 0 0 #ab8ff1, inset 0 -0.1rem 0 0 #a98fe8;
+  --overlay: rgba(0, 0, 0, 0.72);
+}
+
+html.light {
+  color-scheme: light;
+
+  /* Surfaces */
+  --background: #f5f5f5;
+  --foreground: #1e1e1e;
+  --surface: #f5f5f5;
+  --surface-low: #ffffff;
+  --surface-container: #ffffff;
+  --surface-high: #ececec;
+  --card: #ffffff;
+  --card-foreground: #1e1e1e;
+  --muted: #ececec;
+  --muted-foreground: #555555;
+  --subtle-foreground: #757575;
+
+  /* Brand */
+  --primary: #7451d4;
+  --primary-light: #8e6ce4;
+  --primary-hover: #6543c4;
+  --primary-foreground: #ffffff;
+  --secondary: #ececec;
+  --secondary-foreground: #1e1e1e;
+  --on-surface-variant: #3a3a3a;
+
+  /* Borders & chrome */
+  --border: #dcdcdc;
+  --outline: #1e1e1e;
+  --ring: #7451d4;
+
+  /* Badge */
+  --badge-bg: #1e1e1e;
+  --badge-fg: #ffffff;
+
+  /* Inverse */
+  --inverse-surface: #1e1e1e;
+  --inverse-surface-foreground: #ffffff;
+
+  /* Buttons */
+  --btn-primary-bg: #1e1e1e;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-hover-bg: #333333;
+  --btn-primary-hover-fg: #ffffff;
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-fg: #1e1e1e;
+  --btn-secondary-hover-bg: #1e1e1e;
+  --btn-secondary-hover-fg: #ffffff;
+
+  /* Shadows */
+  --shadow-sm: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 0.5rem 2rem rgba(0, 0, 0, 0.1);
+  --shadow-xl: none;
+  --overlay: rgba(15, 15, 15, 0.45);
+}
+
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   html,
   body {
-    background-color: #faf7f2;
-    color: #1f1a17;
+    background-color: var(--background);
+    color: var(--foreground);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  html.dark,
-  html.dark body {
-    background-color: #161311;
-    color: #f4efe6;
+  ::selection {
+    background-color: var(--primary);
+    color: #ffffff;
+  }
+
+  option {
+    background-color: var(--surface-container);
+    color: var(--foreground);
+  }
+}
+
+@layer components {
+  /* Primary CTA — inverted high-contrast button with lavender inset bevel */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+    box-shadow: var(--shadow-xl);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--btn-primary-hover-bg);
+    color: var(--btn-primary-hover-fg);
+  }
+
+  /* Secondary — recessed dark container button */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+    background-color: var(--btn-secondary-bg);
+    color: var(--btn-secondary-fg);
+    border-color: var(--border);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--btn-secondary-hover-bg);
+    color: var(--btn-secondary-hover-fg);
+    border-color: var(--btn-secondary-hover-bg);
+  }
+
+  /* Nav link / chip — inverts on hover */
+  .chip {
+    @apply inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition sm:px-4 sm:py-1;
+    background-color: var(--surface-low);
+    color: var(--foreground);
+    border-color: var(--border);
+  }
+  .chip:hover {
+    background-color: var(--inverse-surface);
+    color: var(--inverse-surface-foreground);
+    border-color: var(--inverse-surface);
+  }
+
+  /* Card — tonal step above page, subtle border */
+  .card {
+    @apply rounded-lg border p-6;
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border-color: var(--border);
+  }
+
+  /* Input / select field — 16px on mobile to prevent iOS focus zoom */
+  .field {
+    @apply w-full rounded-lg border px-3.5 py-3 text-base transition focus:outline-none sm:px-4 sm:text-sm;
+    background-color: var(--surface-low);
+    color: var(--foreground);
+    border-color: var(--border);
+  }
+  .field::placeholder {
+    color: var(--subtle-foreground);
+  }
+  .field:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(142, 108, 228, 0.22);
+  }
+
+  /* Small uppercase eyebrow label */
+  .eyebrow {
+    @apply flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em];
+    color: var(--primary);
+  }
+
+  /* Reversed-out badge */
+  .badge {
+    @apply inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-medium leading-snug sm:px-4 sm:text-xs;
+    background-color: var(--badge-bg);
+    color: var(--badge-fg);
+  }
+
+  /* Compact badge */
+  .badge-sm {
+    @apply inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium;
+    background-color: var(--badge-bg);
+    color: var(--badge-fg);
   }
 }

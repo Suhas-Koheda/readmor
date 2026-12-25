@@ -5,32 +5,32 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
-      <header className="mb-8 flex items-start justify-between gap-4 border-b border-paper-200 pb-6 dark:border-white/10">
+      <header className="mb-8 flex items-start justify-between gap-4 border-b border-border pb-6">
         <div>
           <Link
             href="/"
-            className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 transition hover:text-accent-terracotta dark:text-paper-300"
+            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to dictionary
           </Link>
-          <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-accent-terracotta">
+          <div className="eyebrow mb-1">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>ReadMor</span>
           </div>
-          <h1 className="font-serif text-3xl font-semibold text-ink-900 dark:text-paper-50 sm:text-4xl">
+          <h1 className="font-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[44px] sm:tracking-[-0.035em]">
             Privacy Policy
           </h1>
-          <p className="mt-1.5 text-xs text-ink-500 dark:text-paper-300">
+          <p className="mt-1.5 text-xs text-subtle">
             Last updated: December 25, 2026
           </p>
         </div>
         <ThemeToggle />
       </header>
 
-      <article className="space-y-6 rounded-2xl border border-paper-200 bg-white/85 p-6 text-sm leading-relaxed text-ink-700 shadow-sm dark:border-white/10 dark:bg-white/[0.04] dark:text-paper-200 sm:p-8">
+      <article className="card space-y-6 p-4 text-sm leading-relaxed text-muted-foreground sm:p-8">
         <section>
-          <h2 className="font-serif text-xl font-semibold text-ink-900 dark:text-paper-50">
+          <h2 className="font-heading text-xl font-medium leading-snug tracking-[-0.01em] text-foreground">
             1. Zero-Login, No Personal Accounts
           </h2>
           <p className="mt-2">
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-xl font-semibold text-ink-900 dark:text-paper-50">
+          <h2 className="font-heading text-xl font-medium leading-snug tracking-[-0.01em] text-foreground">
             2. What We Store in the Shared Dictionary
           </h2>
           <p className="mt-2">
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-xl font-semibold text-ink-900 dark:text-paper-50">
+          <h2 className="font-heading text-xl font-medium leading-snug tracking-[-0.01em] text-foreground">
             3. Third-Party AI Processing (Sarvam AI)
           </h2>
           <p className="mt-2">
@@ -66,7 +66,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-xl font-semibold text-ink-900 dark:text-paper-50">
+          <h2 className="font-heading text-xl font-medium leading-snug tracking-[-0.01em] text-foreground">
             4. Local Browser Storage
           </h2>
           <p className="mt-2">
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-xl font-semibold text-ink-900 dark:text-paper-50">
+          <h2 className="font-heading text-xl font-medium leading-snug tracking-[-0.01em] text-foreground">
             5. Moderation & Removal
           </h2>
           <p className="mt-2">

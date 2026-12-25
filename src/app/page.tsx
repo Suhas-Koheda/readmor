@@ -150,50 +150,45 @@ export default function HomePage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
       {/* Header */}
-      <header className="mb-8 flex flex-col gap-4 border-b border-paper-200 pb-6 dark:border-white/10 sm:mb-10 sm:flex-row sm:items-start sm:justify-between">
+      <header className="mb-8 flex flex-col gap-5 border-b border-border pb-6 sm:mb-10 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-accent-terracotta">
+          <div className="eyebrow mb-3">
             <BookOpen className="h-3.5 w-3.5" />
             <span>Sarvam AI Year-End Hackathon</span>
           </div>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight text-ink-900 dark:text-paper-50 sm:text-5xl">
+          <h1 className="font-heading text-[44px] font-medium leading-[1.1] tracking-[-0.035em] text-foreground sm:text-[54.8px]">
             ReadMor
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-500 dark:text-paper-300 sm:text-base">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             A crowdsourced Indian language reader dictionary. Search any word
             you meet in a book — instant from community memory, powered by
             Sarvam AI when it&apos;s new.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
-          <Link
-            href="/roadmap"
-            className="inline-flex items-center gap-1.5 rounded-full border border-paper-300 bg-paper-100 px-3 py-1 text-xs font-medium text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
-          >
+          <Link href="/roadmap" className="chip">
             <Map className="h-3 w-3" />
             Roadmap
           </Link>
-          <span className="rounded-full border border-paper-300 bg-paper-100 px-3 py-1 text-xs font-medium text-ink-700 dark:border-white/15 dark:bg-white/5 dark:text-paper-200">
-            Store: {dbBackend}
-          </span>
+          <span className="chip cursor-default">Store: {dbBackend}</span>
           <ThemeToggle />
         </div>
       </header>
 
       {/* Search Bar */}
-      <section aria-label="Dictionary search" className="mb-8">
+      <section aria-label="Dictionary search" className="mb-10">
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col gap-3 rounded-2xl border border-paper-200 bg-white/80 p-3 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:flex-row sm:items-center"
+          className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
         >
           <div className="flex flex-1 items-center gap-3 px-2">
-            <Search className="h-5 w-5 shrink-0 text-ink-300 dark:text-paper-300/60" />
+            <Search className="h-5 w-5 shrink-0 text-subtle" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Type a word in Telugu, Hindi, Tamil, Kannada..."
-              className="w-full bg-transparent py-2 font-serif text-lg text-ink-900 placeholder:font-sans placeholder:text-sm placeholder:text-ink-300 focus:outline-none dark:text-paper-50 dark:placeholder:text-paper-300/50"
+              className="w-full min-w-0 bg-transparent py-2.5 text-base text-foreground placeholder:text-sm placeholder:text-subtle focus:outline-none sm:text-lg"
               aria-label="Word to look up"
             />
           </div>
@@ -203,11 +198,11 @@ export default function HomePage() {
               onChange={(e) => setSelectedLang(e.target.value)}
               aria-label="Language"
               title="Choose language so the AI understands your word accurately"
-              className="rounded-xl border border-paper-300 bg-paper-50 px-2.5 py-2.5 text-xs font-medium text-ink-700 focus:border-accent-terracotta focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+              className="field h-11 w-auto py-0 pl-3 pr-8 text-base sm:h-10 sm:text-sm"
             >
               <option value="">Auto-detect</option>
               {Object.entries(LANGUAGE_LABELS).map(([code, label]) => (
-                <option key={code} value={code} className="text-ink-900">
+                <option key={code} value={code}>
                   {label}
                 </option>
               ))}
@@ -216,7 +211,7 @@ export default function HomePage() {
               type="button"
               onClick={() => setDrawOpen(true)}
               title="Draw a word using the handwriting canvas"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-paper-300 bg-paper-100 px-3 py-2.5 text-xs font-medium text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+              className="btn-secondary h-11 px-3.5 py-0 text-sm sm:h-10"
             >
               <PenTool className="h-3.5 w-3.5" />
               <span>Draw</span>
@@ -224,7 +219,7 @@ export default function HomePage() {
             <button
               type="submit"
               disabled={loading || !query.trim()}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-medium text-paper-50 transition hover:bg-accent-terracotta disabled:cursor-not-allowed disabled:opacity-50 dark:bg-accent-terracotta dark:hover:bg-accent-terracotta/90 sm:flex-none"
+              className="btn-primary h-11 flex-1 px-5 py-0 text-sm sm:h-10 sm:flex-none"
             >
               {loading ? (
                 <>
@@ -243,19 +238,21 @@ export default function HomePage() {
           value={contextSentence}
           onChange={(e) => setContextSentence(e.target.value)}
           placeholder="Optional: paste the sentence from your book for richer context..."
-          className="mt-2.5 w-full rounded-xl border border-paper-200 bg-white/60 px-4 py-2 text-xs text-ink-700 placeholder:text-ink-300 focus:border-accent-terracotta focus:outline-none dark:border-white/10 dark:bg-white/[0.03] dark:text-paper-200 dark:placeholder:text-paper-300/40"
+          className="field mt-3 py-2.5 text-base sm:py-3 sm:text-sm"
           aria-label="Optional book sentence context"
         />
 
         {/* Quick picks */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-500 dark:text-paper-300">
-          <span>Try:</span>
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span className="text-[11px] font-medium uppercase tracking-[0.15em] text-subtle">
+            Try
+          </span>
           {QUICK_PICKS.map((word) => (
             <button
               key={word}
               type="button"
               onClick={() => runLookup(word)}
-              className="rounded-full border border-paper-200 bg-paper-100 px-3 py-1 font-serif text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+              className="inline-flex min-h-10 items-center rounded-lg border border-border bg-surface-low px-3 text-sm text-foreground transition hover:border-primary hover:text-primary sm:min-h-0 sm:py-1"
             >
               {word}
             </button>
@@ -263,7 +260,7 @@ export default function HomePage() {
         </div>
 
         {error && (
-          <p className="mt-3 rounded-xl border border-accent-terracotta/30 bg-accent-terracotta/5 px-4 py-2.5 text-sm text-accent-terracotta">
+          <p className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
             {error}
           </p>
         )}
@@ -271,47 +268,44 @@ export default function HomePage() {
 
       {/* Active Result Card */}
       {result && (
-        <section
-          aria-label="Lookup result"
-          className="mb-12 rounded-2xl border border-paper-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:p-8"
-        >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <section aria-label="Lookup result" className="card mb-12 p-4 sm:p-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               {result.source === "db" ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-sage/10 px-3 py-1 text-xs font-medium text-accent-sage">
-                  <Database className="h-3.5 w-3.5" />
+                <span className="badge">
+                  <Database className="h-3.5 w-3.5 shrink-0" />
                   Cache hit · from community DB
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-terracotta/10 px-3 py-1 text-xs font-medium text-accent-terracotta">
-                  <Sparkles className="h-3.5 w-3.5" />
+                <span className="badge">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
                   Generated by Sarvam AI · saved to DB
                 </span>
               )}
-              <span className="rounded-full border border-paper-200 bg-paper-50 px-2.5 py-1 text-xs text-ink-500">
+              <span className="rounded-lg border border-border bg-surface-low px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3 sm:text-xs">
                 {LANGUAGE_LABELS[result.word.language_code] ||
                   result.word.language_code.toUpperCase()}
               </span>
             </div>
-            <span className="text-xs text-ink-500 dark:text-paper-300">
+            <span className="text-xs text-subtle">
               Looked up {result.word.lookup_count}{" "}
               {result.word.lookup_count === 1 ? "time" : "times"}
             </span>
           </div>
 
           {result.notice && (
-            <p className="mb-4 rounded-xl border border-accent-ochre/25 bg-accent-ochre/5 px-3.5 py-2 text-xs text-accent-ochre">
+            <p className="mb-4 rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2 text-xs text-gold">
               {result.notice}
             </p>
           )}
 
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="font-serif text-3xl font-semibold text-ink-900 dark:text-paper-50 sm:text-4xl">
+            <div className="min-w-0">
+              <h2 className="break-words font-heading text-3xl font-medium leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[44px]">
                 {result.word.script_text || result.word.term}
               </h2>
               {result.word.transliteration && (
-                <p className="mt-1 text-base italic text-ink-500 dark:text-paper-300">
+                <p className="mt-1.5 text-base italic text-muted-foreground">
                   {result.word.transliteration}
                 </p>
               )}
@@ -321,7 +315,7 @@ export default function HomePage() {
               disabled={audioLoading}
               onClick={handlePlayAudio}
               title="Listen to pronunciation (Bulbul TTS)"
-              className="rounded-full border border-paper-300 bg-paper-50 p-2.5 text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-low text-foreground transition hover:border-primary hover:text-primary disabled:opacity-50 sm:h-10 sm:w-10"
               aria-label="Play pronunciation"
             >
               {audioLoading ? (
@@ -333,22 +327,22 @@ export default function HomePage() {
           </div>
 
           {audioError && (
-            <p className="mt-2 text-xs text-accent-terracotta">{audioError}</p>
+            <p className="mt-2 text-xs text-destructive">{audioError}</p>
           )}
 
-          <p className="mt-5 border-l-2 border-accent-terracotta pl-4 font-serif text-lg text-ink-900 dark:text-paper-50">
+          <p className="mt-6 border-l-2 border-primary pl-4 text-lg leading-relaxed text-foreground sm:text-xl">
             {result.word.short_meaning}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <select
               value={translateTarget}
               onChange={(e) => setTranslateTarget(e.target.value)}
               aria-label="Translate meaning to language"
-              className="rounded-lg border border-paper-200 bg-paper-50 px-2.5 py-1 text-xs text-ink-700 dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+              className="field h-11 w-auto py-0 pl-3 pr-8 text-base sm:h-10 sm:text-sm"
             >
               {Object.entries(LANGUAGE_LABELS).map(([code, label]) => (
-                <option key={code} value={code} className="text-ink-900">
+                <option key={code} value={code}>
                   {label}
                 </option>
               ))}
@@ -357,43 +351,39 @@ export default function HomePage() {
               type="button"
               disabled={translating}
               onClick={handleTranslate}
-              className="rounded-lg border border-paper-300 bg-paper-100 px-3 py-1 text-xs font-medium text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-paper-200"
+              className="btn-secondary h-11 px-3.5 py-0 text-sm sm:h-10"
             >
               {translating ? "Translating..." : "Translate meaning"}
             </button>
             {translatedMeaning && (
-              <span className="text-sm text-accent-sage">
-                {translatedMeaning}
-              </span>
+              <span className="text-sm text-success">{translatedMeaning}</span>
             )}
           </div>
 
           {result.word.detailed_explanation && (
-            <p className="mt-4 text-sm leading-relaxed text-ink-700 dark:text-paper-200 sm:text-base">
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
               {result.word.detailed_explanation}
             </p>
           )}
 
           {result.word.examples_json?.length > 0 && (
-            <div className="mt-6 border-t border-paper-200 pt-5 dark:border-white/10">
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.15em] text-ink-500 dark:text-paper-300">
+            <div className="mt-6 border-t border-border pt-5">
+              <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-subtle">
                 In a sentence
               </h3>
               <ul className="space-y-3">
                 {result.word.examples_json.map((ex, i) => (
                   <li
                     key={i}
-                    className="rounded-xl bg-paper-50 p-3.5 text-sm text-ink-700 dark:bg-white/[0.04] dark:text-paper-200"
+                    className="rounded-lg border border-border bg-surface-low p-4 text-sm text-muted-foreground"
                   >
-                    <p className="font-serif text-base text-ink-900 dark:text-paper-50">
-                      {ex.sentence}
-                    </p>
+                    <p className="text-base text-foreground">{ex.sentence}</p>
                     {ex.transliteration && (
-                      <p className="mt-0.5 text-xs italic text-ink-500 dark:text-paper-300">
+                      <p className="mt-0.5 text-xs italic text-subtle">
                         {ex.transliteration}
                       </p>
                     )}
-                    <p className="mt-1 text-ink-700 dark:text-paper-200">{ex.translation}</p>
+                    <p className="mt-1">{ex.translation}</p>
                   </li>
                 ))}
               </ul>
@@ -404,11 +394,11 @@ export default function HomePage() {
 
       {/* Recently Discovered Feed */}
       <section aria-label="Recently discovered by readers">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="font-serif text-2xl font-semibold text-ink-900 dark:text-paper-50">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <h2 className="min-w-0 font-heading text-xl font-medium tracking-[-0.02em] text-foreground sm:text-2xl">
             Recently discovered by readers
           </h2>
-          <span className="text-xs text-ink-500 dark:text-paper-300">
+          <span className="shrink-0 whitespace-nowrap text-xs text-subtle">
             {recentWords.length} saved
           </span>
         </div>
@@ -418,12 +408,12 @@ export default function HomePage() {
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="h-24 animate-pulse rounded-xl border border-paper-200 bg-paper-100 dark:border-white/10 dark:bg-white/5"
+                className="h-28 animate-pulse rounded-lg border border-border bg-surface-container"
               />
             ))}
           </div>
         ) : recentWords.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-paper-300 bg-paper-100/50 p-6 text-center text-sm text-ink-500 dark:border-white/15 dark:bg-white/[0.03] dark:text-paper-300">
+          <p className="rounded-lg border border-dashed border-border bg-surface-low/50 p-8 text-center text-sm text-muted-foreground">
             No words saved yet. Search a word above to seed the dictionary.
           </p>
         ) : (
@@ -433,26 +423,26 @@ export default function HomePage() {
                 key={word.id}
                 type="button"
                 onClick={() => runLookup(word.term)}
-                className="group rounded-xl border border-paper-200 bg-white/75 p-4 text-left transition hover:border-accent-terracotta/50 hover:bg-white hover:shadow-sm dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-accent-terracotta/50 dark:hover:bg-white/[0.07]"
+                className="card group p-4 text-left transition hover:border-primary/60 hover:bg-surface-high"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="font-serif text-xl font-medium text-ink-900 group-hover:text-accent-terracotta dark:text-paper-50">
+                  <span className="min-w-0 break-words font-heading text-xl font-medium leading-snug tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">
                     {word.script_text || word.term}
                   </span>
-                  <span className="rounded-full bg-paper-100 px-2 py-0.5 text-[11px] font-medium text-ink-500 dark:bg-white/10 dark:text-paper-200">
+                  <span className="badge-sm shrink-0">
                     {LANGUAGE_LABELS[word.language_code] ||
                       word.language_code.toUpperCase()}
                   </span>
                 </div>
                 {word.transliteration && (
-                  <p className="text-xs italic text-ink-500 dark:text-paper-300">
+                  <p className="text-xs italic text-subtle">
                     {word.transliteration}
                   </p>
                 )}
-                <p className="mt-2 line-clamp-2 text-sm text-ink-700 dark:text-paper-200">
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                   {word.short_meaning}
                 </p>
-                <div className="mt-3 flex items-center justify-between text-[11px] text-ink-300 dark:text-paper-300/60">
+                <div className="mt-3 flex items-center justify-between text-[11px] text-subtle">
                   <span>{word.source}</span>
                   <span>{word.lookup_count} lookups</span>
                 </div>
@@ -468,16 +458,25 @@ export default function HomePage() {
         onSubmitText={(text) => runLookup(text)}
       />
 
-      <footer className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-paper-200 pt-5 text-xs text-ink-500 dark:border-white/10 dark:text-paper-300 sm:flex-row">
+      <footer className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-subtle sm:flex-row">
         <span>ReadMor · Sarvam AI Year-End Hackathon</span>
-        <div className="flex items-center gap-4">
-          <Link href="/how-it-works" className="hover:text-accent-terracotta">
+        <div className="flex items-center gap-5">
+          <Link
+            href="/how-it-works"
+            className="inline-flex min-h-9 items-center transition hover:text-primary"
+          >
             How it works
           </Link>
-          <Link href="/roadmap" className="hover:text-accent-terracotta">
+          <Link
+            href="/roadmap"
+            className="inline-flex min-h-9 items-center transition hover:text-primary"
+          >
             Roadmap
           </Link>
-          <Link href="/privacy" className="hover:text-accent-terracotta">
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-9 items-center transition hover:text-primary"
+          >
             Privacy
           </Link>
         </div>

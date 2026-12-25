@@ -80,23 +80,23 @@ const PHASES: Phase[] = [
 export default function RoadmapPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
-      <header className="mb-10 flex items-start justify-between gap-4 border-b border-paper-200 pb-6 dark:border-white/10">
+      <header className="mb-10 flex items-start justify-between gap-4 border-b border-border pb-6">
         <div>
           <Link
             href="/"
-            className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 transition hover:text-accent-terracotta dark:text-paper-300"
+            className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to dictionary
           </Link>
-          <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-accent-terracotta">
+          <div className="eyebrow mb-1">
             <BookOpen className="h-3.5 w-3.5" />
             <span>ReadMor</span>
           </div>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight text-ink-900 dark:text-paper-50">
+          <h1 className="font-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[44px] sm:tracking-[-0.035em]">
             Roadmap
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-ink-500 dark:text-paper-300">
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
             What readers can use today, what we&apos;re building next, and our
             long-term vision for reading more books in Indian languages.
           </p>
@@ -106,38 +106,35 @@ export default function RoadmapPage() {
 
       <div className="space-y-8">
         {PHASES.map((phase) => (
-          <section
-            key={phase.title}
-            className="rounded-2xl border border-paper-200 bg-white/85 p-6 shadow-sm dark:border-white/10 dark:bg-white/[0.04]"
-          >
-            <span className="inline-block rounded-full bg-accent-terracotta/10 px-3 py-1 text-xs font-medium text-accent-terracotta">
+          <section key={phase.title} className="card p-5 sm:p-6">
+            <span className="inline-flex items-center rounded-lg bg-primary/15 px-3 py-1 text-xs font-medium text-primary">
               {phase.badge}
             </span>
-            <h2 className="mt-3 font-serif text-2xl font-semibold text-ink-900 dark:text-paper-50">
+            <h2 className="mt-3 font-heading text-2xl font-medium leading-snug tracking-[-0.02em] text-foreground">
               {phase.title}
             </h2>
-            <p className="mt-1 text-sm text-ink-500 dark:text-paper-300">
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               {phase.subtitle}
             </p>
 
             <div className="mt-5 space-y-5">
               {phase.groups.map((group) => (
                 <div key={group.heading}>
-                  <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-500 dark:text-paper-300">
+                  <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-subtle">
                     {group.heading}
                   </h3>
                   <ul className="space-y-2">
                     {group.items.map((item) => (
                       <li
                         key={item.text}
-                        className="flex items-start gap-2.5 text-sm text-ink-700 dark:text-paper-200"
+                        className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground"
                       >
                         {item.done ? (
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-sage" />
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                         ) : (
-                          <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-300 dark:text-white/30" />
+                          <Circle className="mt-0.5 h-4 w-4 shrink-0 text-subtle" />
                         )}
-                        <span className={item.done ? "text-ink-900 dark:text-paper-50" : ""}>
+                        <span className={item.done ? "text-foreground" : ""}>
                           {item.text}
                         </span>
                       </li>
