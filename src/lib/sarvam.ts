@@ -68,7 +68,7 @@ Return ONLY valid JSON with these exact keys:
       "api-subscription-key": apiKey,
     },
     body: JSON.stringify({
-      model: process.env.SARVAM_MODEL || "sarvam-m",
+      model: process.env.SARVAM_MODEL || "sarvam-105b",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -127,20 +127,48 @@ export async function extractHandwritingWithDocumentAI(_imageBase64: string): Pr
 }
 
 /**
- * Day 2 Stub: Sarvam Mayura for translation & script detection.
- * Endpoint placeholder: `${SARVAM_API_BASE}/translate`
+ * Sarvam Mayura for translation & script detection across Indian languages.
+ * Endpoint: `${SARVAM_API_BASE}/translate`
  */
 export async function translateWithMayura(
   text: string,
-  _sourceLang: string,
-  _targetLang = "en-IN"
+  sourceLang: string,
+  targetLang = "en-IN"
 ): Promise<{
   translated_text: string;
-  stub: true;
+  stub: boolean;
 }> {
+  const apiKey = process.env.SARVAM_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      translated_text: text,
+      stub: true,
+    };
+  }
+
+  const res = await fetch(`${SARVAM_API_BASE}/translate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-subscription-key": apiKey,
+    },
+    body: JSON.stringify({
+      input: text,
+      source_language_code: sourceLang,
+      target_language_code: targetLang,
+      model: "mayura:v1",
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "Unknown error");
+    throw new Error(`Mayura translate error (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
   return {
-    translated_text: text,
-    stub: true,
+    translated_text: String(data?.translated_text ?? text),
+    stub: false,
   };
 }
 

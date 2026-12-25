@@ -11,6 +11,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { LANGUAGE_LABELS, LookupResponse, WordRecord } from "@/lib/types";
+import { DrawModal } from "@/components/DrawModal";
 
 const QUICK_PICKS = ["ప్రపంచం", "संगम", "கனவு"];
 
@@ -23,6 +24,7 @@ export default function HomePage() {
   const [recentWords, setRecentWords] = useState<WordRecord[]>([]);
   const [dbBackend, setDbBackend] = useState<string>("local");
   const [loadingRecent, setLoadingRecent] = useState(true);
+  const [drawOpen, setDrawOpen] = useState(false);
 
   async function fetchRecent() {
     try {
@@ -116,9 +118,9 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled
-              title="Handwriting canvas OCR (Document AI) coming in Day 2"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-paper-200 bg-paper-100 px-3 py-2.5 text-xs font-medium text-ink-500 opacity-75"
+              onClick={() => setDrawOpen(true)}
+              title="Draw a word using the handwriting canvas"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-paper-300 bg-paper-100 px-3 py-2.5 text-xs font-medium text-ink-700 transition hover:border-accent-terracotta hover:text-accent-terracotta"
             >
               <PenTool className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Draw</span>
@@ -317,6 +319,12 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      <DrawModal
+        open={drawOpen}
+        onClose={() => setDrawOpen(false)}
+        onSubmitText={(text) => runLookup(text)}
+      />
     </main>
   );
 }
