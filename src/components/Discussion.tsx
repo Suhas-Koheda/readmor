@@ -137,6 +137,11 @@ export function Discussion({
             {p.kind} · {p.topic}
           </small>
         )}
+        {p.kind === "sense" && (
+          <strong className="text-primary-muted text-sm">
+            Another meaning · reader submitted
+          </strong>
+        )}
         <p className={p.kind === "request" ? "font-medium" : "text-sm"}>
           {p.content}
         </p>

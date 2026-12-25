@@ -307,9 +307,21 @@ export async function incrementLookupCount(
 export async function insertWord(
   input: Omit<WordRecord, "id" | "lookup_count" | "created_at">,
 ): Promise<WordRecord> {
+  // Stable UUID for concurrent inserts. Older entries keep their original IDs.
+  const digest = crypto
+    .createHash("sha256")
+    .update(JSON.stringify([input.language_code, input.normalized_term]))
+    .digest("hex");
+  const id = [
+    digest.slice(0, 8),
+    digest.slice(8, 12),
+    "8" + digest.slice(13, 16),
+    "a" + digest.slice(17, 20),
+    digest.slice(20, 32),
+  ].join("-");
   const newWord: WordRecord = {
     ...input,
-    id: crypto.randomUUID(),
+    id,
     lookup_count: 1,
     created_at: new Date().toISOString(),
   };
@@ -318,10 +330,14 @@ export async function insertWord(
 
   if (backend === "supabase") {
     const base = process.env.SUPABASE_URL!.replace(/\/$/, "");
-    const res = await fetch(`${base}/rest/v1/words`, {
+    const res = await fetch(`${base}/rest/v1/words?on_conflict=id`, {
       method: "POST",
-      headers: supabaseHeaders(),
+      headers: {
+        ...supabaseHeaders(),
+        Prefer: "resolution=ignore-duplicates,return=representation",
+      },
       body: JSON.stringify({
+        id: newWord.id,
         term: newWord.term,
         normalized_term: newWord.normalized_term,
         language_code: newWord.language_code,
@@ -338,6 +354,11 @@ export async function insertWord(
     if (res.ok) {
       const rows = (await res.json()) as Record<string, unknown>[];
       if (rows[0]) return normalizeRow(rows[0]);
+      const existing = await findWordByNormalized(
+        input.normalized_term,
+        input.language_code,
+      );
+      if (existing) return existing;
     }
   }
 
@@ -358,7 +379,7 @@ export async function insertWord(
             stmt: {
               sql: `INSERT INTO words
                 (id, term, normalized_term, language_code, script_text, transliteration, short_meaning, detailed_explanation, examples_json, audio_url, source, lookup_count, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM words WHERE language_code=? AND normalized_term=?) ON CONFLICT(id) DO NOTHING`,
               args: [
                 { type: "text", value: newWord.id },
                 { type: "text", value: newWord.term },
@@ -375,6 +396,8 @@ export async function insertWord(
                 { type: "text", value: newWord.source },
                 { type: "integer", value: String(newWord.lookup_count) },
                 { type: "text", value: newWord.created_at },
+                { type: "text", value: newWord.language_code },
+                { type: "text", value: newWord.normalized_term },
               ],
             },
           },
@@ -382,12 +405,25 @@ export async function insertWord(
         ],
       }),
     });
-    if (res.ok && (await res.json()).results?.[0]?.type === "ok")
-      return newWord;
+    if (res.ok) {
+      const result = (await res.json()).results?.[0]?.response?.result;
+      if (result?.affected_row_count === 1) return newWord;
+      const existing = await findWordByNormalized(
+        input.normalized_term,
+        input.language_code,
+      );
+      if (existing) return existing;
+    }
   }
 
   if (backend !== "local") throw new Error("Could not save word");
   const words = readLocalWords();
+  const existing = words.find(
+    (w) =>
+      w.normalized_term === input.normalized_term &&
+      w.language_code === input.language_code,
+  );
+  if (existing) return existing;
   words.unshift(newWord);
   writeLocalWords(words);
   return newWord;

@@ -1,5 +1,22 @@
 # ReadMor lookup flow
 
+```mermaid
+flowchart TD
+    A[Enter or select a word] --> B{In dictionary?}
+    B -- Yes --> C[Show existing meaning]
+    B -- No --> D[Check references and ask Sarvam]
+    D --> E[Store one word entry]
+    E --> C
+    C --> F{Does it fit?}
+    F -- Yes --> G[Finish without another write]
+    F -- No --> H[Ask for optional surrounding text]
+    H --> I[Check references and suggest another sense]
+    I --> J{Reader choice}
+    J -- Keep private --> G
+    J -- Try again --> H
+    J -- Save --> K[Attach the short gloss to the existing word]
+```
+
 ## Input and recognition
 
 Readers can type a word, select text or draw a sketch. They can choose one of ten Indian languages or English, or leave detection to the model. The server trims input, strips control characters and checks language codes against an allowlist.
@@ -16,8 +33,8 @@ For drawings and page photos, `POST /api/ocr` calls `extractHandwritingWithDocum
 ## Standard and contextual lookups
 
 1. For a standard search, `/api/lookup` normalizes the term and checks the shared dictionary. An exact miss triggers a paged scan for an unambiguous spelling variant. A hit increments the lookup count and returns `source: "db"`.
-2. On a miss, `lookupWithSarvam()` calls the chat completions endpoint with `sarvam-105b` by default. It requests the native script, transliteration, English meaning, explanation and examples. Standard results enter the dictionary with `source: "sarvam"` in the API response.
-3. Adding a sentence bypasses both cache reads and writes. Sarvam receives the word and sentence. The response uses `source: "context"` and can be saved to a local shelf.
+2. On a miss, the server requests reference excerpts using the term alone. Wiktionary and Wikipedia are enabled by default. Google Custom Search is optional. Only successful references are linked, and a manual Google search is available separately. Then `lookupWithSarvam()` calls the chat completions endpoint with `sarvam-105b` by default. It requests the native script, transliteration, English meaning, explanation and examples. Standard results enter the dictionary with `source: "sarvam"` in the API response.
+3. If the reader asks for another sense, the server uses the existing definition as a hint and checks references again. Sarvam receives the optional sentence. The `source: "context"` response does not change the dictionary or counters. Confirming a save posts a `sense` contribution keyed by word ID and normalized short gloss. The surrounding text and detailed explanation are excluded.
 4. Without an API key, new and contextual definitions are unavailable. The server does not save placeholder definitions.
 
 ## Optional actions

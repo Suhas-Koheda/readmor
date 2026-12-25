@@ -16,6 +16,7 @@ import { LANGUAGE_LABELS, LookupResponse, WordRecord } from "@/lib/types";
 import { DrawModal } from "@/components/DrawModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
+import { MeaningReview } from "@/components/MeaningReview";
 import { Reader } from "@/components/Reader";
 import { Shelf, SaveWord } from "@/components/Shelf";
 import { Discussion } from "@/components/Discussion";
@@ -27,7 +28,7 @@ export default function HomePage() {
   const opened = useRef(false);
   const [query, setQuery] = useState("");
   const [selectedLang, setSelectedLang] = useState("");
-  const [contextSentence, setContextSentence] = useState("");
+  const [discussionVersion, refreshDiscussion] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LookupResponse | null>(null);
@@ -73,7 +74,7 @@ export default function HomePage() {
     const q = new URLSearchParams(location.search).get("q");
     if (q && !opened.current) {
       opened.current = true;
-      void runLookup(q.slice(0, 120), "", "");
+      void runLookup(q.slice(0, 120), "");
     }
   }, []);
 
@@ -86,7 +87,6 @@ export default function HomePage() {
     request.current++;
     setLoading(false);
     setTranslating(false);
-    setContextSentence("");
     setSelectedLang(word.language_code);
     setQuery(word.term);
     setResult({
@@ -112,11 +112,7 @@ export default function HomePage() {
       .catch(() => {});
   }
 
-  async function runLookup(
-    termToSearch: string,
-    langOverride?: string,
-    sentence = contextSentence,
-  ) {
+  async function runLookup(termToSearch: string, langOverride?: string) {
     const cleaned = termToSearch.trim();
     if (!cleaned) return;
 
@@ -140,7 +136,6 @@ export default function HomePage() {
         body: JSON.stringify({
           term: cleaned,
           ...(langToSend ? { language_code: langToSend } : {}),
-          ...(sentence.trim() ? { context_sentence: sentence.trim() } : {}),
         }),
       });
       const data = await res.json();
@@ -257,8 +252,7 @@ export default function HomePage() {
   }
   function openSelection(term: string, lang: string) {
     setSelectedLang(lang);
-    setContextSentence("");
-    void runLookup(term, lang, "");
+    void runLookup(term, lang);
   }
 
   return (
@@ -358,15 +352,10 @@ export default function HomePage() {
           </div>
         </form>
 
-        <input
-          type="text"
-          maxLength={300}
-          value={contextSentence}
-          onChange={(e) => setContextSentence(e.target.value)}
-          placeholder="Optional: paste the sentence from your book for richer context..."
-          className="field mt-3 py-2.5 text-base sm:py-3 sm:text-sm"
-          aria-label="Optional book sentence context"
-        />
+        <p className="mt-3 text-sm text-muted-foreground">
+          Check the shared dictionary first. If the meaning doesn’t fit, add a
+          sentence to explore another sense.
+        </p>
 
         {/* Quick picks */}
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -467,6 +456,11 @@ export default function HomePage() {
           <p className="mt-6 border-l-2 border-primary pl-4 text-lg leading-relaxed text-foreground sm:text-xl">
             {result.word.short_meaning}
           </p>
+          <MeaningReview
+            key={result.word.id + ":" + request.current}
+            result={result}
+            onSaved={() => refreshDiscussion((n) => n + 1)}
+          />
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <select
@@ -558,7 +552,10 @@ export default function HomePage() {
           )}
           <SaveWord word={result.word} />
           {result.source !== "context" && (
-            <Discussion key={result.word.id} topic={result.word.id} />
+            <Discussion
+              key={result.word.id + ":" + discussionVersion}
+              topic={result.word.id}
+            />
           )}
         </section>
       )}

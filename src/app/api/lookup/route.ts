@@ -1,3 +1,4 @@
+import { references } from "@/lib/references";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -20,6 +21,7 @@ async function handleLookup(
   rawTerm: string,
   languageHint?: string,
   rawContext?: string,
+  refine = false,
 ) {
   const ip = getClientIp(req.headers);
   if (!checkRateLimit(`lookup:${ip}`, 25, 60_000)) {
@@ -44,11 +46,10 @@ async function handleLookup(
   const safeContext = rawContext
     ? sanitizeDictionaryInput(rawContext, 300)
     : undefined;
-  const cached = safeContext
-    ? null
-    : ((await findWordByNormalized(normalized, safeLang)) ??
-      (await findSpelling(normalized, safeLang)));
-  if (cached) {
+  const cached =
+    (await findWordByNormalized(normalized, safeLang)) ??
+    (await findSpelling(normalized, safeLang));
+  if (cached && !safeContext && !refine) {
     const updated = (await incrementLookupCount(cached.id)) ?? {
       ...cached,
       lookup_count: cached.lookup_count + 1,
@@ -61,7 +62,15 @@ async function handleLookup(
   }
 
   // 2. Cache miss -> fall back to Sarvam AI
-  const sarvamResult = await lookupWithSarvam(trimmed, safeLang, safeContext);
+  const sources = await references(trimmed, safeLang);
+  const links = sources.map(({ title, url }) => ({ title, url }));
+  const sarvamResult = await lookupWithSarvam(
+    trimmed,
+    safeLang,
+    safeContext,
+    sources.map((s) => s.snippet),
+    cached?.short_meaning,
+  );
 
   // 3. Persist into words table for future readers
   const entry = {
@@ -76,9 +85,10 @@ async function handleLookup(
     audio_url: sarvamResult.audio_url,
     source: "sarvam-ai" as const,
   };
-  if (safeContext) {
+  if (safeContext || refine) {
     return NextResponse.json({
       source: "context",
+      references: links,
       word: {
         ...entry,
         id: randomUUID(),
@@ -92,6 +102,7 @@ async function handleLookup(
   const payload: LookupResponse = {
     source: "sarvam",
     word: saved,
+    references: links,
   };
 
   return NextResponse.json(payload);
@@ -128,7 +139,13 @@ export async function POST(req: NextRequest) {
       typeof body.context_sentence === "string"
         ? body.context_sentence
         : undefined;
-    return await handleLookup(req, term, lang, contextSentence);
+    return await handleLookup(
+      req,
+      term,
+      lang,
+      contextSentence,
+      body.refine === true,
+    );
   } catch (err) {
     const message = "Service unavailable. Please try again later.";
     return NextResponse.json({ error: message }, { status: 500 });

@@ -23,8 +23,10 @@ Copy .env.example to .env.local for provider access. Keep secrets on the server.
 | --- | --- |
 | SARVAM_API_KEY | New definitions, sentence context, speech, translation and document recognition |
 | SARVAM_READER_MODEL | Optional private server setting for Sarvam’s latest TTS model. Set only on accounts with access. Keep the identifier out of public configuration and logs. |
-| SARVAM_MODEL | Chat model, default sarvam-105b |
+| SARVAM_MODEL | Dictionary model, default sarvam-105b |
+| SARVAM_CHAT_MODEL | Passage explanations, revised meanings and fallback for truncated definitions, default sarvam-105b-conversations |
 | SARVAM_API_BASE_URL | Provider base URL, default https://api.sarvam.ai |
+| GOOGLE_SEARCH_KEY and GOOGLE_SEARCH_CX | Optional Google Custom Search credentials for server-side references. The manual Google search link works without credentials. |
 | ADMIN_PASSWORD | Enables /admin and authenticated moderation requests |
 | SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY | Postgres storage. Apply db/schema.sql in Supabase |
 | TURSO_DATABASE_URL and TURSO_AUTH_TOKEN | libSQL storage. Run npm run db:setup to create missing tables and indexes |
@@ -35,7 +37,8 @@ Storage priority is Supabase, Turso, then local files. The local backend seeds t
 ## Reader workflows
 
 - Search a word or draw it. A standard lookup checks the normalized term, then unambiguous script and Romanized variants, then Sarvam. Variants fold Latin diacritics and common long vowels. Similar spellings can have different meanings. Choose a language to narrow matches.
-- Add a sentence to request its particular sense. Context requests bypass the shared cache and never publish the response. Saving a contextual definition to your shelf is optional.
+- Choose **Yes, it fits** to finish without another write. Choose **Try another meaning** to add optional surrounding text or request another sense without it. The assistant checks Wiktionary, Wikipedia and optionally Google using the word alone. Available reference links appear below the result. These are supporting materials and may not establish the exact sense.
+- Review the proposed gloss. **Keep private** ends the session without publishing it. **Save this meaning** attaches only the short gloss to the existing entry as a reader submission. The original definition stays intact. Repeated submissions of the same normalized gloss are deduplicated.
 - Use the speaker button for Bulbul v3 audio. Use **Read sentence** for natural, happy or whispered examples with Sarvam’s latest TTS model. If unavailable, examples use the standard voice. Browser speech is a fallback when installed. Translation uses the English gloss and each example’s English translation.
 - Open **Read a page** to paste a passage or select a page photo. Select the script above for local recognition. Images under the upload limit go to Sarvam Document AI first. The local Tesseract fallback defaults to English and is best for print. Drag a box on the photo before submitting to send only that area. Correct the recognized text, highlight a phrase or choose a line, then ask for an explanation or follow-up in your preferred language. Read aloud is enabled by default. The assistant sends the selection, question and previous answer to Sarvam without storing the conversation. Tapping a word still performs a standard dictionary lookup.
 - To look up selections from browser articles, PDFs and e-book viewers, download the extension under **Read a page**. Extract the ZIP, load the folder as an unpacked extension, and click the extension once on the ReadMor site you trust. Use the context menu on selected text. Viewer support varies. The extension uses no persistent access to page content.
@@ -46,7 +49,7 @@ Storage priority is Supabase, Turso, then local files. The local backend seeds t
 
 | Route | Method | Behavior |
 | --- | --- | --- |
-| /api/lookup?q=संगम&lang=hi | GET or POST | POST accepts term, language_code and optional context_sentence. Sources are db, sarvam and context |
+| /api/lookup?q=संगम&lang=hi | GET or POST | POST accepts term, language_code and optional context_sentence. Set refine to true to ask for a different sense without a sentence. Sources are db, sarvam and context |
 | /api/words?limit=12 | GET | Recent entries, up to 50 |
 | /api/ocr | POST | PNG data URL in image, optional language_code and page boolean |
 | /api/translate | POST | text, source_lang and target_lang |

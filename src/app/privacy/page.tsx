@@ -58,7 +58,7 @@ export default function PrivacyPage() {
             3. Third-Party AI Processing (Sarvam AI)
           </h2>
           <p className="mt-2">
-            New terms and sentence-specific searches go to Sarvam. Sentence-specific
+            New terms and requests for another meaning send the word to Wiktionary, Wikipedia and, if configured, Google Search. The Google link opens a separate search. Sarvam receives the word, reference excerpts and optional surrounding text. Saving another meaning publishes the short gloss on the word’s entry. Sentence-specific
             definitions stay out of the shared dictionary. Translation sends the
             meaning and example translations. Pronunciation sends the word. Reading an example sends its sentence and selected tone.
             Sketches and submitted photo areas go to Sarvam for recognition, with a local fallback. When you ask about a passage, Sarvam receives the selected text, your question and the previous answer for follow-ups. Read aloud sends the answer for speech synthesis. These discussions stay out of the shared dictionary. Tapping a word starts a standard dictionary lookup.

@@ -10,7 +10,7 @@ import {
 export interface Contribution {
   id: string;
   topic: string;
-  kind: "request" | "answer" | "note" | "vote";
+  kind: "request" | "answer" | "note" | "sense" | "vote";
   author: string;
   content: string;
   parent: string;

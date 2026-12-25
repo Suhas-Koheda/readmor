@@ -20,17 +20,25 @@ const provider = createServer(async (req, res) => {
     examples: [{ sentence: "example", translation: "example" }],
   };
   const answer = {
-    "/v1/chat/completions": {
-      choices: [
-        {
-          message: {
-            content: data.messages?.[0]?.content?.includes("reading tutor")
-              ? "The passage describes a book."
-              : JSON.stringify(definition),
-          },
-        },
-      ],
+    "/w/api.php": {
+      query: { pages: [{ title: "Dictionary", extract: "Sample reference" }] },
     },
+    "/v2/chat/completions":
+      data.model === "sarvam-105b" && prompt.includes("किताब")
+        ? { choices: [{ finish_reason: "length", message: { content: null } }] }
+        : {
+            choices: [
+              {
+                message: {
+                  content: data.messages?.[0]?.content?.includes(
+                    "reading tutor",
+                  )
+                    ? "The passage describes a book."
+                    : JSON.stringify(definition),
+                },
+              },
+            ],
+          },
     "/translate": { translated_text: "translated" },
     "/text-to-speech": {
       audios:
@@ -48,7 +56,7 @@ const provider = createServer(async (req, res) => {
     "/doc-ai/v1/job/test/results": {
       documents: [{ pages: [{ blocks: [{ text: "एक" }, { text: "दो" }] }] }],
     },
-  }[req.url];
+  }[req.url.split("?")[0]];
   res.writeHead(answer ? 200 : 404, { "content-type": "application/json" });
   res.end(JSON.stringify(answer));
 });
@@ -75,6 +83,10 @@ const server = spawn(
       ADMIN_PASSWORD: "testing",
       SARVAM_API_BASE_URL: "http://127.0.0.1:" + provider.address().port,
       SARVAM_API_KEY: "testing",
+      SARVAM_MODEL: "sarvam-105b",
+      SARVAM_CHAT_MODEL: "sarvam-105b-conversations",
+      READMOR_WIKI_BASE: "http://127.0.0.1:" + provider.address().port,
+      GOOGLE_SEARCH_KEY: "",
       SARVAM_READER_MODEL: "fixture-reader",
     },
   },
@@ -140,6 +152,14 @@ try {
     "translated",
   );
   const before = (await call("words")).words;
+  const revised = await call("lookup", {
+    term: "संगम",
+    language_code: "hi",
+    refine: true,
+  });
+  assert.equal(revised.source, "context");
+  assert.equal(revised.references.length, 2);
+  assert.deepEqual((await call("words")).words, before);
   await call("explain", { passage: "" }, "", 400);
   await call("explain", { passage: "x".repeat(1501) }, "", 400);
   const guide = await call("explain", {
@@ -183,6 +203,15 @@ try {
     .get("set-cookie")
     .split(";")[0];
   const topic = "community?topic=seed-hi-sangam";
+  const sense = {
+    kind: "sense",
+    lang: "hi",
+    term: "संगम",
+    content: "A literary gathering",
+  };
+  await call(topic, sense, cookie);
+  await call(topic, sense, cookie);
+  assert.equal((await call(topic)).posts.length, 1);
   await call(topic, { kind: "note", content: "A note" }, cookie);
   for (let i = 0; i < 2; i++) await call(topic, { kind: "vote" }, cookie);
   const notes = await call(topic, null, cookie);

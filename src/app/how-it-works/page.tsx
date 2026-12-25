@@ -40,7 +40,7 @@ const STEPS = [
     icon: Sparkles,
     title: "Ask Sarvam AI when it's new",
     description:
-      "On a new word, Sarvam 105B returns structured meaning, native script, English-letter pronunciation, literary context, and an example sentence.",
+      "For new words, ReadMor checks reference sites and asks Sarvam for a meaning, script, pronunciation and example. Follow the reference links to check the result.",
     tag: "AI Fallback",
   },
   {
@@ -48,7 +48,7 @@ const STEPS = [
     icon: BookOpen,
     title: "Save for every future reader",
     description:
-      "Standard definitions join the dictionary. Add a sentence for a private, context-specific answer. Save words to a book on this device and share its glossary from Saved words.",
+      "If the meaning fits, you’re done. Otherwise, request another meaning with an optional sentence. Save just the revised gloss to the existing word or keep it private.",
     tag: "Compounding Memory",
   },
   {

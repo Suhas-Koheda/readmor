@@ -37,6 +37,7 @@ export interface LookupResponse {
   source: "db" | "sarvam" | "context";
   word: WordRecord;
   notice?: string;
+  references?: { title: string; url: string }[];
 }
 
 export const LANGUAGE_LABELS: Record<string, string> = {

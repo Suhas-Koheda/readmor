@@ -1,3 +1,5 @@
+import { findWordByNormalized } from "@/lib/db";
+import { normalizeTerm } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
 import { contributions, publicPosts } from "@/lib/community";
@@ -27,7 +29,8 @@ async function handle(req: NextRequest) {
   const author = hash(token);
   if (req.method === "DELETE") {
     const remove = req.nextUrl.searchParams.get("id") || "";
-    if (!/^[a-f0-9-]{36}$/.test(remove)) return fail("Invalid contribution");
+    if (!/^(?:[a-f0-9-]{36}|[a-f0-9]{64})$/.test(remove))
+      return fail("Invalid contribution");
     await contributions(topic, { remove });
     return NextResponse.json({ ok: true });
   }
@@ -74,10 +77,25 @@ async function handle(req: NextRequest) {
       parent
         ? !target ||
           target.author === author ||
-          !["answer", "note"].includes(target.kind)
+          !["answer", "note", "sense"].includes(target.kind)
         : board
     )
       return fail("Invalid vote");
+  } else if (kind === "sense") {
+    const lang = sanitizeLanguageCode(body.lang);
+    if (
+      board ||
+      parent ||
+      !lang ||
+      !content ||
+      content.length > 200 ||
+      typeof body.term !== "string"
+    )
+      return fail("Invalid meaning.");
+    const word = await findWordByNormalized(body.term.slice(0, 120), lang);
+    if (word?.id !== topic) return fail("Word not found.", 404);
+    if (normalizeTerm(content) === normalizeTerm(word.short_meaning))
+      return NextResponse.json({ ok: true });
   } else if (
     !content ||
     (kind === "request"
@@ -88,9 +106,11 @@ async function handle(req: NextRequest) {
   )
     return fail("Invalid contribution");
   const id =
-    kind === "vote"
-      ? hash(JSON.stringify([author, topic, parent]))
-      : randomUUID();
+    kind === "sense"
+      ? hash(JSON.stringify([topic, "sense", normalizeTerm(content)]))
+      : kind === "vote"
+        ? hash(JSON.stringify([author, topic, parent]))
+        : randomUUID();
   await contributions(topic, {
     insert: {
       id,

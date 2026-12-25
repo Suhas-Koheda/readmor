@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   try {
     const res = await fetch(
       (process.env.SARVAM_API_BASE_URL || "https://api.sarvam.ai") +
-        "/v1/chat/completions",
+        "/v2/chat/completions",
       {
         method: "POST",
         cache: "no-store",
@@ -56,8 +56,8 @@ export async function POST(req: NextRequest) {
           "api-subscription-key": key,
         },
         body: JSON.stringify({
-          model: process.env.SARVAM_MODEL || "sarvam-105b",
-          max_tokens: 1600,
+          model: process.env.SARVAM_CHAT_MODEL || "sarvam-105b-conversations",
+          max_tokens: 1200,
           temperature: 0.25,
           messages: [
             {
