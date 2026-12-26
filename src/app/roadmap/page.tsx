@@ -51,10 +51,10 @@ const PHASES: Phase[] = [
       {
         heading: "Books and practice",
         items: [
-          { done: false, text: "Save words by book title and share mini word lists with friends or book clubs." },
-          { done: false, text: "Match unambiguous native script and transliteration variants." },
-          { done: false, text: "A space where bilingual readers can help define tricky or rare words." },
-          { done: false, text: "A personal 'Saved Words' shelf with flashcard export for practice." },
+          { done: true, text: "Save words by book title and share mini word lists with friends or book clubs." },
+          { done: true, text: "Match unambiguous native script and transliteration variants." },
+          { done: true, text: "A space where bilingual readers can help define tricky or rare words." },
+          { done: true, text: "A personal 'Saved Words' shelf with flashcard export for practice." },
         ],
       },
     ],
@@ -67,10 +67,10 @@ const PHASES: Phase[] = [
       {
         heading: "Reading beyond the dictionary",
         items: [
-          { done: false, text: "Look up selected text in supported browser readers, PDFs and articles." },
-          { done: false, text: "Snap a photo of a book page and tap any unfamiliar word." },
-          { done: false, text: "Show a badge on replies with three helpful votes from distinct reader cookies." },
-          { done: false, text: "Open dictionary access so other reading apps can benefit from the community." },
+          { done: true, text: "Look up selected text in supported browser readers, PDFs and articles." },
+          { done: true, text: "Snap a photo of a book page and tap any unfamiliar word." },
+          { done: true, text: "Show a badge on replies with three helpful votes from distinct reader cookies." },
+          { done: true, text: "Open dictionary access so other reading apps can benefit from the community." },
         ],
       },
     ],
@@ -97,7 +97,7 @@ export default function RoadmapPage() {
             Roadmap
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Checkmarks show hackathon demo features. Phases 2 and 3 are previews awaiting release validation.
+            Checkmarks show implemented features. Phases 2 and 3 are previews awaiting release validation.
           </p>
         </div>
         <ThemeToggle />

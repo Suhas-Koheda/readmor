@@ -1,6 +1,6 @@
 # ReadMor Roadmap
 
-Checked items are part of the hackathon demo. Phases 2 and 3 have working previews in the repository and remain open for release validation. See [README.md](README.md) for setup, provider requirements and limits.
+Checkmarks indicate implemented features. Phases 2 and 3 are available as previews and still await release validation. See [README.md](README.md) for setup, provider requirements and limits.
 
 ---
 
@@ -25,16 +25,16 @@ Checked items are part of the hackathon demo. Phases 2 and 3 have working previe
 
 ## Phase 2: Better Reading Habits (v1.1 preview)
 
-- [ ] **Book word lists:** Save words by book title and share mini glossaries with friends or book clubs.
-- [ ] **Smart spelling links:** Match unambiguous native-script and transliteration variants.
-- [ ] **Help a fellow reader:** A space where bilingual readers can define tricky or rare words.
-- [ ] **Saved words shelf:** Bookmark favorite words and export them as flashcards for practice.
+- [x] **Book word lists:** Save words by book title and share mini glossaries with friends or book clubs.
+- [x] **Smart spelling links:** Match unambiguous native-script and transliteration variants.
+- [x] **Help a fellow reader:** A space where bilingual readers can define tricky or rare words.
+- [x] **Saved words shelf:** Bookmark favorite words and export them as flashcards for practice.
 
 ---
 
 ## Phase 3: Everywhere You Read (v2.0 preview)
 
-- [ ] **One-tap lookup:** Look up selections in browser e-books, PDFs and articles where selection menus are supported.
-- [ ] **Page photo mode:** Snap a photo of a book page and tap any unfamiliar word.
-- [ ] **Trusted contributors:** Show a badge on replies with three helpful votes from distinct reader cookies.
-- [ ] **Open dictionary:** Share community meanings with other Indian-language reading apps.
+- [x] **One-tap lookup:** Look up selections in browser e-books, PDFs and articles where selection menus are supported.
+- [x] **Page photo mode:** Snap a photo of a book page and tap any unfamiliar word.
+- [x] **Trusted contributors:** Show a badge on replies with three helpful votes from distinct reader cookies.
+- [x] **Open dictionary:** Share community meanings with other Indian-language reading apps.
