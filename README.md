@@ -2,7 +2,7 @@
 
 ReadMor is a shared dictionary and reading companion for Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. English is also available. The interface uses DM Sans, JetBrains Mono and script-specific Noto fonts.
 
-[Open ReadMor](https://readmor.vercel.app) · [Watch the demo](public/readmor-demo.mp4) · [Roadmap and preview status](ROADMAP.md) · [Lookup flow](AGENTIC_LOOP.md)
+[Open ReadMor](https://readmor.vercel.app) · [Watch the 52-second submission demo](https://readmor.vercel.app/readmor-demo.mp4) · [Roadmap and preview status](ROADMAP.md) · [Lookup flow](AGENTIC_LOOP.md)
 
 ## Sarvam integrations
 
