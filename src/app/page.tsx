@@ -642,7 +642,10 @@ export default function HomePage() {
 
         <footer className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-subtle sm:flex-row">
           <span>ReadMor · Sarvam AI Year-End Hackathon</span>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <Link href="/demo" className="inline-flex min-h-9 items-center hover:text-primary-muted">
+              Watch the demo
+            </Link>
             <Link
               href="/how-it-works"
               className="inline-flex min-h-9 items-center transition hover:text-primary-muted"
